@@ -1,55 +1,328 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>motorWorking API v1</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Contrato oficial da API motorWorking, navegável offline.">
+<title>motorWorking · API Design</title>
 <style>
-:root{--cream:#f5f1e8;--paper:#fffdf8;--ink:#25352c;--muted:#69756d;--green:#4a7c4a;--green2:#dcebd9;--orange:#c75b39;--line:#ded8ca;--blue:#3977bd;--red:#bb4c4c;--shadow:0 12px 38px #3f4d3b16}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.65 'DM Sans',system-ui,sans-serif}.topbar{position:fixed;z-index:5;top:0;left:0;right:0;height:68px;display:flex;align-items:center;gap:24px;padding:0 30px;background:#fffdf8eF;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.brand{font-weight:700;font-size:19px;color:var(--green);white-space:nowrap}.version{font:12px 'JetBrains Mono',monospace;background:var(--green2);padding:4px 9px;border-radius:99px;color:var(--green)}.menu{display:none;margin-left:auto;border:1px solid var(--line);background:transparent;border-radius:8px;padding:7px 10px;font-size:18px}.layout{display:grid;grid-template-columns:250px minmax(0,900px);gap:52px;max-width:1280px;margin:0 auto;padding:108px 30px 80px}.sidebar{position:sticky;top:94px;height:calc(100vh - 120px);overflow:auto;padding-right:14px}.sidebar h4{margin:0 0 15px;text-transform:uppercase;letter-spacing:.12em;font:11px 'JetBrains Mono',monospace;color:var(--muted)}.sidebar a{display:block;padding:7px 12px;color:var(--muted);text-decoration:none;border-left:2px solid transparent;font-size:14px}.sidebar a:hover,.sidebar a.active{color:var(--green);border-color:var(--green);background:#e9eddf66}.hero{padding:20px 0 44px}.eyebrow{color:var(--orange);font:12px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.03;letter-spacing:-.055em;margin:14px 0}.hero p{font-size:19px;color:var(--muted);max-width:690px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:6px 12px;color:var(--green);font-size:13px;margin:8px 6px 0 0;background:var(--paper)}section{scroll-margin-top:92px;padding:38px 0;border-top:1px solid var(--line)}h2{font-size:31px;letter-spacing:-.035em;line-height:1.2;margin:0 0 13px}h3{font-size:21px;margin:26px 0 9px}p{margin:9px 0 18px}pre{position:relative;border-radius:12px;background:#202c27!important;box-shadow:var(--shadow);padding:22px!important;overflow:auto;font:13px/1.6 'JetBrains Mono',monospace}code{font-family:'JetBrains Mono',monospace;font-size:.87em}.copy{position:absolute;top:10px;right:10px;border:1px solid #ffffff35;background:#ffffff14;color:#fff;padding:5px 9px;border-radius:6px;cursor:pointer;font:11px 'JetBrains Mono',monospace}.copy:hover{background:#ffffff2b}.network{display:grid;grid-template-columns:1fr 45px 1fr 45px 1fr;align-items:center;gap:8px;margin:25px 0}.node{padding:22px 12px;text-align:center;background:var(--paper);border:2px solid var(--green);border-radius:14px;box-shadow:var(--shadow)}.node strong{display:block;color:var(--green);font-size:17px}.node small{display:block;color:var(--muted);margin-top:5px}.arrow{color:var(--orange);font-size:28px;text-align:center}.tabs{border:1px solid var(--line);background:var(--paper);border-radius:12px;overflow:hidden}.tab-buttons{display:flex;border-bottom:1px solid var(--line);padding:8px;gap:8px}.tab-buttons button{border:0;background:transparent;padding:8px 13px;border-radius:7px;color:var(--muted);cursor:pointer}.tab-buttons button.on{background:var(--green);color:#fff}.tab{display:none}.tab.on{display:block}.tab pre{margin:0;border-radius:0;box-shadow:none}.endpoint-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.endpoint{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:10px;padding:15px 17px}.endpoint.get{border-left-color:var(--blue)}.endpoint.post{border-left-color:var(--green)}.endpoint.patch{border-left-color:var(--orange)}.endpoint.delete{border-left-color:var(--red)}.method{font:700 11px 'JetBrains Mono',monospace}.get .method{color:var(--blue)}.post .method{color:var(--green)}.patch .method{color:var(--orange)}.delete .method{color:var(--red)}.endpoint code{display:block;margin:5px 0;color:var(--ink)}.endpoint small{color:var(--muted)}table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:table}th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line)}th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}td code{color:var(--green)}details{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}summary{cursor:pointer;font-weight:600;color:var(--green)}#api-content>h1{display:none}#api-content>pre{margin-top:17px}#api-content h2{margin-top:32px}#api-content a{color:var(--green)}.notice{background:var(--green2);border-left:4px solid var(--green);padding:14px 17px;border-radius:8px;margin:18px 0}.footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:20px;margin-top:30px}@media(max-width:900px){.layout{grid-template-columns:1fr;padding:90px 20px 50px}.sidebar{position:fixed;z-index:4;left:0;top:68px;bottom:0;width:275px;height:auto;padding:24px;background:var(--paper);border-right:1px solid var(--line);transform:translateX(-105%);transition:.25s}.sidebar.open{transform:none}.menu{display:block}.topbar{padding:0 18px}.network{grid-template-columns:1fr;gap:10px}.arrow{transform:rotate(90deg)}.endpoint-grid{grid-template-columns:1fr}}@media(max-width:560px){.hero p{font-size:17px}h2{font-size:27px}pre{font-size:11px;padding:15px!important}table{font-size:13px;display:block;overflow:auto;white-space:nowrap}}
-</style></head>
+:root{--ink:#17212b;--muted:#637181;--paper:#f6f8fb;--card:#fff;--line:#dce4ec;--brand:#0b6e69;--brand-dark:#07504d;--blue:#2458a6;--purple:#633bb6;--orange:#b85b15;--red:#b63445;--shadow:0 12px 30px rgba(23,33,43,.08);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--paper);line-height:1.62}a{color:var(--brand-dark);text-decoration:none}a:hover{text-decoration:underline}.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.6rem;z-index:20}
+header{background:linear-gradient(135deg,#082f35 0%,#0b6e69 62%,#42a883 100%);color:#fff;padding:3.5rem clamp(1.2rem,5vw,5rem) 3rem}.hero{max-width:1250px;margin:auto}.eyebrow{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;opacity:.82;font-weight:800}h1{font-size:clamp(2rem,5vw,4.2rem);line-height:1.02;margin:.55rem 0 1rem;letter-spacing:-.045em}.lede{max-width:830px;font-size:1.1rem;opacity:.92;margin:0}.chips{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.4rem}.chip{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:.28rem .7rem;font-size:.82rem;background:rgba(255,255,255,.1)}
+.layout{max-width:1250px;margin:0 auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:2.4rem;padding:2rem 1.2rem 5rem}aside{position:sticky;top:1rem;align-self:start;max-height:calc(100vh - 2rem);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1rem;box-shadow:var(--shadow)}.nav-title{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:.25rem .6rem .7rem}nav ul{list-style:none;padding:0;margin:0}nav li{margin:.1rem 0}nav a{display:block;padding:.38rem .6rem;border-radius:8px;font-size:.88rem;color:var(--ink)}nav a:hover{background:#e7f4f1;text-decoration:none}.nav-l3 a,.nav-l4 a{padding-left:1.15rem;font-size:.82rem;color:var(--muted)}main{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(1.2rem,3vw,3rem);box-shadow:var(--shadow)}main>h2{font-size:clamp(1.55rem,3vw,2.2rem);line-height:1.15;border-top:5px solid var(--brand);padding-top:.8rem;margin:3rem 0 1rem;scroll-margin-top:1rem}main>h2:first-child{margin-top:0}h3{font-size:1.25rem;margin:2rem 0 .6rem;scroll-margin-top:1rem}h4{font-size:1rem;margin:1.4rem 0 .45rem}p{margin:.7rem 0}strong{color:#102f32}blockquote{margin:1rem 0;padding:.8rem 1rem;border-left:4px solid #47a38f;background:#edf8f5;border-radius:0 10px 10px 0}code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:.88em;background:#edf1f5;border-radius:5px;padding:.12em .3em;color:#793c19}.code-wrap{position:relative;margin:1.1rem 0 1.5rem;border:1px solid #263746;border-radius:12px;overflow:hidden;background:#17212b;box-shadow:0 8px 18px rgba(23,33,43,.12)}.code-label{padding:.35rem .75rem;background:#263746;color:#b9c9d6;font:700 .7rem/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:.1em;text-transform:uppercase}pre{margin:0;padding:1rem;overflow:auto;color:#e8f1f7;font:500 .83rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}pre code{background:none;color:inherit;padding:0;font:inherit}.verb{font-weight:900;padding:.05rem .35rem;border-radius:4px;margin-right:.55rem}.get{color:#72e0af;background:rgba(114,224,175,.1)}.post{color:#f3c76b;background:rgba(243,199,107,.1)}.patch{color:#8ac6ff;background:rgba(138,198,255,.1)}.delete{color:#ff8e9b;background:rgba(255,142,155,.1)}.table-wrap{overflow-x:auto;margin:1rem 0 1.4rem}table{width:100%;border-collapse:collapse;min-width:500px;font-size:.9rem}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:.65rem .7rem}th{background:#edf6f4;color:#174e4a;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}tr:hover td{background:#fbfdfd}ul{padding-left:1.4rem}li{margin:.28rem 0}main>h2::before{content:"§";color:var(--brand);margin-right:.45rem;font-size:.75em}footer{text-align:center;color:var(--muted);font-size:.82rem;padding:2rem 1rem 3rem}@media (max-width:850px){.layout{display:block;padding:1rem .7rem 3rem}aside{position:relative;top:auto;max-height:none;margin-bottom:1rem}nav ul{columns:2;column-gap:1rem}nav li{break-inside:avoid}main{border-radius:16px;padding:1.1rem}header{padding:2.5rem 1rem 2.2rem}.lede{font-size:1rem}}@media (max-width:520px){nav ul{columns:1}h1{font-size:2.35rem}table{font-size:.82rem}pre{font-size:.75rem;padding:.8rem}}
+@media print{aside{display:none}.layout{display:block}main{box-shadow:none;border:0}header{color:#000;background:#fff;padding:1rem 0}.code-wrap{break-inside:avoid}}
+</style>
+</head>
 <body>
-<header class="topbar"><div class="brand">motorWorking</div><span class="version">API v1</span><button class="menu" aria-label="Abrir navegação">☰</button></header>
-<div class="layout"><aside class="sidebar"><h4>Nesta página</h4><a href="#overview">Visão geral</a><a href="#architecture">Arquitetura</a><a href="#types">Contratos TypeScript</a><a href="#endpoints">Endpoints REST</a><a href="#errors">Erros</a><a href="#database">Esquema SQL</a><a href="#qr">QR Codes</a><a href="#validation">Validação</a><a href="#examples">Exemplos curl</a><a href="#full-doc">Documento completo</a></aside>
-<main><section id="overview" class="hero"><div class="eyebrow">documentação oficial · contract-first</div><h1>API que conecta<br><span style="color:var(--green)">quem indica</span> com quem precisa.</h1><p>Interface REST da rede motorWorking: padrinho, motorista, passageiro e as indicações que transformam uma corrida em oportunidade.</p><span class="pill">Base URL · api.motorworking.com.br/v1</span><span class="pill">JSON · UTF-8</span><div class="notice">Todas as listas são paginadas. IDs são UUID v4 e datas usam ISO 8601.</div></section>
-<section id="architecture"><h2>Arquitetura da rede</h2><p>O fluxo mantém a origem da indicação e permite medir conversão e comissão em cada elo.</p><div class="network"><div class="node"><strong>Prestador</strong><small>padrinho · serviços · comissão</small></div><div class="arrow">→</div><div class="node"><strong>Motorista</strong><small>indica · QR codes · vitrine</small></div><div class="arrow">→</div><div class="node"><strong>Passageiro</strong><small>escaneia · converte · compra</small></div></div><pre><code class="language-text">PRESTADOR/PADRINHO ──(indica)──▶ MOTORISTA ──(indica)──▶ PASSAGEIRO
-       │                                                  │
-       ├─ ganha comissão por conversão                    ├─ foi indicado pelo motorista X
-       ├─ cadastra serviços na vitrine                     └─ escaneia QR no carro
-       └─ vê métricas por motorista</code></pre><p><b>Origens:</b> <code>QR_MOTORISTA</code>, <code>MOTORISTA_INDICOU</code>, <code>MARKETING</code>, <code>PADRINHO_INDICOU</code>.</p></section>
-<section id="types"><h2>Contratos TypeScript</h2><p>Interfaces completas para os cinco recursos da API.</p><div class="tabs"><div class="tab-buttons"><button class="on" data-tab="interfaces">Interface</button><button data-tab="example-types">Exemplo</button></div><div id="interfaces" class="tab on"><pre><button class="copy">Copy</button><code class="language-typescript">interface Prestador { id: string; nome: string; cnpj?: string; contato_email: string; contato_whatsapp: string; categoria: SERVICE_CATEGORY; descricao?: string; plano: PLANO; taxa_comissao_percentual: number; ativo: boolean; createdAt: string; updatedAt: string; }
-interface Motorista { id: string; nome: string; cpf?: string; contato_whatsapp: string; veiculo_marca: string; veiculo_modelo: string; veiculo_ano?: number; veiculo_cor?: string; cidade: string; estado: string; padrinho_id: string; status: DRIVER_STATUS; qr1_url: string; qr2_url: string; foto_url?: string; createdAt: string; updatedAt: string; }
-interface Passageiro { id: string; nome: string; whatsapp: string; origem: ORIGEM_PASSAGEIRO; motorista_id: string; padrinho_id: string; convertido: boolean; convertidoEm?: string; nota_interna?: string; createdAt: string; updatedAt: string; }
-interface Servico { id: string; padrinho_id: string; nome: string; descricao?: string; preco_minimo?: number; preco_maximo?: number; disponivel: boolean; destaque?: boolean; createdAt: string; updatedAt: string; }
-interface Indicacao { id: string; passageiro_id: string; motorista_id: string; padrinho_id: string; origem: ORIGEM_PASSAGEIRO; convertida: boolean; comissao_valor?: number; comissao_data?: string; nota?: string; createdAt: string; }
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header><div class="hero"><div class="eyebrow">Documentação contract-first · versão 1.0</div><h1>motorWorking<br><span style="font-weight:400">API Design</span></h1><p class="lede">Contrato oficial da API em uma leitura visual, rápida e navegável. O conteúdo abaixo é renderizado localmente a partir de <code style="background:rgba(255,255,255,.15);color:#fff">API.md</code>; não depende de build, backend, JavaScript ou recursos externos.</p><div class="chips"><span class="chip">REST / JSON</span><span class="chip">UTF-8</span><span class="chip">Offline-first</span><span class="chip">Base: /v1</span></div></div></header>
+<div class="layout"><aside aria-label="Índice da documentação"><div class="nav-title">Neste contrato</div><nav><ul><li class="nav-l2"><a href="#sumário">Sumário</a></li><li class="nav-l2"><a href="#1-visão-e-arquitetura">1. Visão e arquitetura</a></li><li class="nav-l3"><a href="#origens-permitidas">Origens permitidas</a></li><li class="nav-l2"><a href="#2-convenções-http">2. Convenções HTTP</a></li><li class="nav-l3"><a href="#resposta-de-coleção">Resposta de coleção</a></li><li class="nav-l2"><a href="#3-contratos-typescript">3. Contratos TypeScript</a></li><li class="nav-l3"><a href="#3-1-prestador">3.1 Prestador</a></li><li class="nav-l3"><a href="#3-2-motorista">3.2 Motorista</a></li><li class="nav-l3"><a href="#3-3-passageiro">3.3 Passageiro</a></li><li class="nav-l3"><a href="#3-4-serviço-e-indicação">3.4 Serviço e indicação</a></li><li class="nav-l2"><a href="#4-autenticação-e-autorização">4. Autenticação e autorização</a></li><li class="nav-l2"><a href="#5-recursos-e-endpoints">5. Recursos e endpoints</a></li><li class="nav-l3"><a href="#5-1-prestadores">5.1 Prestadores</a></li><li class="nav-l3"><a href="#5-2-motoristas">5.2 Motoristas</a></li><li class="nav-l3"><a href="#5-3-passageiros">5.3 Passageiros</a></li><li class="nav-l3"><a href="#5-4-vitrine-e-serviços">5.4 Vitrine e serviços</a></li><li class="nav-l3"><a href="#5-5-indicações-conversões-e-comissões">5.5 Indicações, conversões e comissões</a></li><li class="nav-l3"><a href="#5-6-métricas">5.6 Métricas</a></li><li class="nav-l2"><a href="#6-qr-codes-e-atribuição">6. QR codes e atribuição</a></li><li class="nav-l3"><a href="#qr1-cadastro">QR1 — cadastro</a></li><li class="nav-l3"><a href="#qr2-vitrine">QR2 — vitrine</a></li><li class="nav-l2"><a href="#7-conversões-e-comissões">7. Conversões e comissões</a></li><li class="nav-l2"><a href="#8-validação-erros-e-idempotência">8. Validação, erros e idempotência</a></li><li class="nav-l2"><a href="#9-paginação-filtros-e-métricas">9. Paginação, filtros e métricas</a></li><li class="nav-l2"><a href="#10-implementação-atual-e-lacunas">10. Implementação atual e lacunas</a></li><li class="nav-l2"><a href="#11-fluxos-executáveis">11. Fluxos executáveis</a></li><li class="nav-l3"><a href="#11-1-criar-prestador">11.1 Criar prestador</a></li><li class="nav-l3"><a href="#11-2-criar-motorista-com-padrinho-obrigatório">11.2 Criar motorista com padrinho obrigatório</a></li><li class="nav-l3"><a href="#11-3-capturar-passageiro-pelo-qr1">11.3 Capturar passageiro pelo QR1</a></li><li class="nav-l3"><a href="#11-4-listar-vitrine">11.4 Listar vitrine</a></li><li class="nav-l3"><a href="#11-5-confirmar-conversão">11.5 Confirmar conversão</a></li></ul></nav></aside><main id="conteudo"><p># motorWorking — contrato oficial da API</p>
+<p><strong>Versão:</strong> 1.0 (contrato proposto) <strong>Base URL:</strong> <code>https://api.motorworking.com.br/v1</code> <strong>Formato:</strong> REST/JSON, UTF-8 <strong>Status da implementação:</strong> o repositório atual é um MVP estático que usa <code>localStorage</code>; as rotas abaixo são o contrato-alvo para o backend. Onde não há implementação, a decisão está marcada como <strong>Suposição</strong>.</p>
+<blockquote><p>Este arquivo é a fonte normativa do contrato. Os nomes dos campos, enums e limites abaixo preservam o briefing do motorWorking. A implementação pode adicionar campos de resposta, mas não deve renomear ou tornar obrigatórios campos existentes sem versionar a API.</p></blockquote>
+<h2 id="sumário">Sumário</h2>
+<ul><li><a href="#1-visão-e-arquitetura">Visão e arquitetura</a></li></ul>
+<ul><li><a href="#2-convenções-http">Convenções HTTP</a></li></ul>
+<ul><li><a href="#3-contratos-typescript">Contratos TypeScript</a></li></ul>
+<ul><li><a href="#4-autenticação-e-autorização">Autenticação e autorização</a></li></ul>
+<ul><li><a href="#5-recursos-e-endpoints">Recursos e endpoints</a></li></ul>
+<ul><li><a href="#6-qr-codes-e-atribuição">QR codes e atribuição</a></li></ul>
+<ul><li><a href="#7-conversões-e-comissões">Conversões e comissões</a></li></ul>
+<ul><li><a href="#8-validação-erros-e-idempotência">Validação, erros e idempotência</a></li></ul>
+<ul><li><a href="#9-paginação-filtros-e-métricas">Paginação, filtros e métricas</a></li></ul>
+<ul><li><a href="#10-implementação-atual-e-lacunas">Implementação atual e lacunas</a></li></ul>
+<ul><li><a href="#11-fluxos-executáveis">Fluxos executáveis</a></li></ul>
+<h2 id="1-visão-e-arquitetura">1. Visão e arquitetura</h2>
+<p>A rede tem três papéis e uma cadeia de atribuição:</p>
+<div class="code-wrap"><div class="code-label">text</div><pre><code>PRESTADOR/PADRINHO ── indica ──&gt; MOTORISTA ── indica ──&gt; PASSAGEIRO
+       │                              │                    │
+       ├─ cadastra serviços            ├─ recebe QR1/QR2     └─ pode converter em lead/venda
+       ├─ define taxa de comissão       └─ origina a indicação
+       └─ acompanha métricas</code></pre></div>
+<ul><li><strong>Prestador/Padrinho:</strong> empresa ou profissional dono da vitrine. <code>padrinho_id</code> referencia <code>prestadores.id</code>.</li><li><strong>Motorista:</strong> pessoa que divulga a vitrine no carro e faz a indicação. Cada motorista tem um <code>padrinho_id</code> obrigatório.</li><li><strong>Passageiro:</strong> lead captado por QR, indicação presencial, marketing ou indicação direta do padrinho.</li><li><strong>Indicação:</strong> registro auditável que liga passageiro, motorista, padrinho, origem, conversão e comissão.</li></ul>
+<h3 id="origens-permitidas">Origens permitidas</h3>
+<div class="table-wrap"><table><thead><tr><th>Origem</th><th>Quando usar</th><th>Atribuição esperada</th></tr></thead><tbody><tr><td><code>QR_MOTORISTA</code></td><td>passageiro escaneou o QR1 do carro</td><td>motorista e padrinho vêm do token QR assinado</td></tr><tr><td><code>MOTORISTA_INDICOU</code></td><td>motorista indicou presencialmente</td><td><code>motorista_id</code> e <code>padrinho_id</code> são obrigatórios</td></tr><tr><td><code>MARKETING</code></td><td>tráfego pago ou orgânico sem indicação pessoal</td><td>motorista/padrinho podem ser nulos no contrato de captação; se houver campanha atribuída, o backend registra a campanha</td></tr><tr><td><code>PADRINHO_INDICOU</code></td><td>padrinho indicou diretamente</td><td><code>padrinho_id</code> é obrigatório; <code>motorista_id</code> pode ser nulo</td></tr></tbody></table></div>
+<p><strong>Regra de atribuição:</strong> a origem é imutável após a criação. Para <code>QR_MOTORISTA</code>, o cliente não escolhe livremente IDs: o backend valida o token e deriva o par motorista/padrinho. O vínculo vigente no momento da captura é o vínculo usado para a indicação.</p>
+<h2 id="2-convenções-http">2. Convenções HTTP</h2>
+<ul><li><code>Content-Type: application/json</code> em requisições com corpo; <code>Accept: application/json</code>.</li><li>IDs são UUID v4. Datas são ISO 8601 com timezone, preferencialmente UTC (<code>2026-12-02T22:03:00Z</code>).</li><li>Campos do contrato oficial usam <code>snake_case</code>, por exemplo <code>padrinho_id</code> e <code>createdAt</code> nos contratos fornecidos. <strong>Suposição de serialização:</strong> manter exatamente os nomes abaixo; se a implementação usar <code>created_at</code> no banco, o adaptador converte apenas na borda.</li><li>Valores monetários são inteiros em centavos de BRL (<code>comissao_valor</code>, <code>preco_minimo</code>, <code>preco_maximo</code>); não usar ponto flutuante para dinheiro.</li><li><code>X-Request-Id</code> pode ser enviado; o servidor o devolve. Se ausente, gera UUID.</li><li><code>DELETE</code> é soft delete e idempotente: retorna <code>204</code> também quando o recurso já estiver inativo.</li><li>Operações administrativas exigem <code>Authorization: Bearer &lt;JWT&gt;</code>. Captura pública via QR é limitada por token/IP.</li></ul>
+<h3 id="resposta-de-coleção">Resposta de coleção</h3>
+<div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface PageMeta {
+  page: number; pageSize: number; total: number; totalPages: number; hasNext: boolean;
+}
+interface ListResponse&lt;T&gt; { data: T[]; meta: PageMeta; }</code></pre></div>
+<p><code>page</code> começa em 1; <code>pageSize</code> padrão 20 e máximo 100; <code>total</code> é o total após filtros.</p>
+<h2 id="3-contratos-typescript">3. Contratos TypeScript</h2>
+<h3 id="3-1-prestador">3.1 Prestador</h3>
+<div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface Prestador {
+  id: string;                         // UUID v4
+  nome: string;                       // razão social / nome fantasia
+  cnpj?: string;                      // CNPJ ou CPF, para comissões
+  contato_email: string;              // RFC 5322
+  contato_whatsapp: string;           // telefone internacional +55...
+  categoria: SERVICE_CATEGORY;
+  descricao?: string;                 // breve descrição
+  plano: PLANO;
+  taxa_comissao_percentual: number;  // 0..100, definida pelo padrinho
+  ativo: boolean;
+  createdAt: string;                  // ISO 8601
+  updatedAt: string;                  // ISO 8601
+}
+
 type SERVICE_CATEGORY = "TAXI" | "DELIVERY" | "SAUDE" | "EDUCACAO" | "OUTRO";
 type PLANO = "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
-type DRIVER_STATUS = "ATIVO" | "BLOQUEADO" | "CANCELADO";
-type ORIGEM_PASSAGEIRO = "QR_MOTORISTA" | "MOTORISTA_INDICOU" | "MARKETING" | "PADRINHO_INDICOU";</code></pre></div><div id="example-types" class="tab"><pre><button class="copy">Copy</button><code class="language-json">{"id":"motorista-uuid","nome":"João da Silva","padrinho_id":"padrinho-uuid","status":"ATIVO","qr1_url":"…/register?m=joao-silva&p=casa-verde-saude&o=QR_MOTORISTA","qr2_url":"…/services?m=joao-silva&p=casa-verde-saude"}</code></pre></div></div><p>Inputs completos (<code>Create*</code> e <code>Update*</code>), regras de tamanho e campos opcionais estão no <a href="#full-doc">documento completo</a>.</p></section>
-<section id="endpoints"><h2>Endpoints REST</h2><p>Cards por método: azul GET, verde POST, laranja PATCH, vermelho DELETE.</p><div class="endpoint-grid"><div class="endpoint get"><span class="method">GET</span><code>/prestadores</code><small>Listar com cidade, categoria, ativo, search</small></div><div class="endpoint post"><span class="method">POST</span><code>/prestadores</code><small>Criar novo prestador</small></div><div class="endpoint get"><span class="method">GET</span><code>/motoristas/:id/qr-codes</code><small>Retornar URLs do adesivo</small></div><div class="endpoint post"><span class="method">POST</span><code>/passageiros</code><small>Captura principal via QR</small></div><div class="endpoint patch"><span class="method">PATCH</span><code>/passageiros/:id</code><small>Marcar conversão e adicionar notas</small></div><div class="endpoint delete"><span class="method">DELETE</span><code>/servicos/:id</code><small>Soft-delete idempotente</small></div><div class="endpoint get"><span class="method">GET</span><code>/indicacoes</code><small>Rastreamento com filtros e paginação</small></div><div class="endpoint post"><span class="method">POST</span><code>/auth/verify</code><small>Validar OTP e emitir JWT</small></div></div><details open><summary>Ver tabela completa por resource</summary><div id="endpoint-tables"></div></details></section>
-<section id="errors"><h2>Formato de erro</h2><p>Um envelope único torna erros previsíveis em qualquer resource.</p><pre><button class="copy">Copy</button><code class="language-json">{"error":{"code":"VALIDATION_ERROR","message":"Dados inválidos na requisição","details":[{"field":"whatsapp","issue":"formato inválido"},{"field":"padrinho_id","issue":"não existe"}]}}</code></pre><table><tr><th>HTTP</th><th>Código</th><th>Significado</th></tr><tr><td>400</td><td><code>BAD_REQUEST</code></td><td>JSON malformado</td></tr><tr><td>401</td><td><code>UNAUTHORIZED</code></td><td>Token ausente/inválido</td></tr><tr><td>404</td><td><code>NOT_FOUND</code></td><td>Recurso inexistente</td></tr><tr><td>409</td><td><code>CONFLICT</code></td><td>Duplicidade</td></tr><tr><td>422</td><td><code>VALIDATION_ERROR</code></td><td>Campos inválidos</td></tr><tr><td>429</td><td><code>RATE_LIMIT</code></td><td>Muitas requisições</td></tr><tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td>Erro inesperado</td></tr></table></section>
-<section id="database"><h2>Esquema SQL completo</h2><p>Supabase PostgreSQL com foreign keys, checks, unicidade e índices de consulta.</p><div id="sql-preview"></div><p><a href="#full-doc">Abrir o SQL completo abaixo ↓</a></p></section>
-<section id="qr"><h2>Padrão dos QR Codes</h2><div class="endpoint-grid"><div class="endpoint post"><span class="method">QR1 · CADASTRO</span><code>/register?m={motorista_slug}&amp;p={padrinho_slug}&amp;o=QR_MOTORISTA</code><small>Cria passageiro com os dois vínculos.</small></div><div class="endpoint get"><span class="method">QR2 · VITRINE</span><code>/services?m={motorista_slug}&amp;p={padrinho_slug}</code><small>Mostra serviços e botão de contato.</small></div></div><pre><button class="copy">Copy</button><code class="language-typescript">const slug = toSlug(`${motorista.nome}-${motorista.cidade}`);
-const base = "https://app.motorworking.com.br";
-const qr1Url = `${base}/register?m=${slug}&p=${motorista.padrinhoId}&o=QR_MOTORISTA`;
-const qr2Url = `${base}/services?m=${slug}&p=${motorista.padrinhoId}`;</code></pre></section>
-<section id="validation"><h2>Validação nas bordas</h2><p>Handlers validam com schema (Zod); o domínio interno confia nos tipos.</p><ul><li>WhatsApp: <code>/^\+?[1-9]\d{7,15}$/</code>; email RFC 5322.</li><li>IDs devem existir; padrinho ativo e motorista <code>ATIVO</code>.</li><li>UF válida e cidade compatível; nome trim/sanitize, 2–100 caracteres.</li><li>Comissão entre 0 e 100; preços em centavos, não negativos, máximo ≥ mínimo.</li></ul><pre><button class="copy">Copy</button><code class="language-typescript">const result = CreatePassageiroSchema.safeParse(req.body);
-if (!result.success) return res.status(422).json({ error: {
-  code: "VALIDATION_ERROR", message: "Dados inválidos para cadastro de passageiro",
-  details: result.error.flatten().fieldErrors
-}});
-// validar motorista ATIVO e padrinho ativo antes de persistir</code></pre></section>
-<section id="examples"><h2>Exemplos práticos de curl</h2><pre><button class="copy">Copy</button><code class="language-bash">curl -X POST https://api.motorworking.com.br/v1/motoristas \\
-  -H "Content-Type: application/json" \\
-  -d '{"nome":"João da Silva","contato_whatsapp":"+5511999999999","veiculo_marca":"Toyota","veiculo_modelo":"Corolla","cidade":"São Paulo","estado":"SP","padrinho_id":"a1b2c3d4-e5f6-7890-abcd-ef1234567890"}'
 
-curl -X POST https://api.motorworking.com.br/v1/passageiros \\
-  -H "Content-Type: application/json" \\
-  -d '{"nome":"Maria Oliveira","whatsapp":"+5511888887777","origem":"QR_MOTORISTA","motorista_id":"motorista-uuid","padrinho_id":"padrinho-uuid"}'</code></pre></section>
-<section id="full-doc"><h2>Documento completo</h2><p>Conteúdo sincronizado com <a href="API.md">API.md</a>. Abaixo ficam os contratos, endpoints, SQL, QR, validação e exemplos em sua forma integral.</p><div id="api-content"><p>Carregando API.md…</p></div></section><div class="footer">motorWorking API v1 · documentação viva · <a href="https://github.com/olaconecta/motorworking/blob/main/API.md">ver no GitHub</a></div></main></div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script><script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-typescript.min.js"></script><script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script><script>
-const menu=document.querySelector('.menu'),side=document.querySelector('.sidebar');menu.onclick=()=>side.classList.toggle('open');document.querySelectorAll('.sidebar a').forEach(a=>a.onclick=()=>side.classList.remove('open'));
-document.querySelectorAll('.tab-buttons button').forEach(b=>b.onclick=()=>{const tabs=b.parentElement.parentElement;tabs.querySelectorAll('.tab-buttons button').forEach(x=>x.classList.remove('on'));tabs.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');tabs.querySelector('#'+b.dataset.tab).classList.add('on')});
-function addCopy(){document.querySelectorAll('.copy').forEach(btn=>{btn.onclick=async()=>{await navigator.clipboard.writeText(btn.parentElement.innerText.replace('Copy','').trim());const old=btn.textContent;btn.textContent='Copied!';setTimeout(()=>btn.textContent=old,1200)}})}addCopy();
-fetch('API.md').then(r=>r.text()).then(md=>{document.querySelector('#api-content').innerHTML=marked.parse(md);document.querySelector('#sql-preview').innerHTML='<pre><code class="language-sql">'+md.match(/```sql([\s\S]*?)```/)[1].trim().slice(0,1700).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'\n…</code></pre>';const ep=[['Prestadores','GET /prestadores · POST /prestadores · GET /prestadores/:id · PATCH /prestadores/:id · DELETE /prestadores/:id'],['Motoristas','GET /motoristas · POST /motoristas · GET /motoristas/:id · PATCH /motoristas/:id · DELETE /motoristas/:id · GET /motoristas/:id/qr-codes'],['Passageiros','POST /passageiros · GET /passageiros · GET /passageiros/:id · PATCH /passageiros/:id · DELETE /passageiros/:id'],['Serviços','GET /servicos · POST /servicos · GET /servicos/:id · PATCH /servicos/:id · DELETE /servicos/:id'],['Indicações + auth','GET /indicacoes · GET /indicacoes/:id · POST /auth/login · POST /auth/send-code · POST /auth/verify']];document.querySelector('#endpoint-tables').innerHTML=ep.map(x=>'<h3>'+x[0]+'</h3><p><code>'+x[1]+'</code></p>').join('');Prism.highlightAllUnder(document);addCopy()}).catch(()=>document.querySelector('#api-content').innerHTML='<p>API.md não carregou. <a href="API.md">Abrir arquivo</a></p>');
-</script></body></html>
+interface CreatePrestadorInput {
+  nome: string;                       // máximo 100 caracteres
+  contato_email: string;              // email válido
+  contato_whatsapp: string;           // formato internacional +55...
+  categoria: SERVICE_CATEGORY;
+  plano?: PLANO;                      // default "FREE"
+  taxa_comissao_percentual?: number;  // default 10
+  descricao?: string;                 // máximo 500 caracteres
+}
+
+interface UpdatePrestadorInput {
+  nome?: string;
+  contato_email?: string;
+  contato_whatsapp?: string;
+  categoria?: SERVICE_CATEGORY;
+  descricao?: string;
+  taxa_comissao_percentual?: number;
+  ativo?: boolean;
+}</code></pre></div>
+<p><code>id</code>, <code>cnpj</code>, plano, taxa e timestamps são de resposta. CNPJ/CPF, quando informado, é único entre prestadores ativos.</p>
+<h3 id="3-2-motorista">3.2 Motorista</h3>
+<div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface Motorista {
+  id: string;                    // UUID v4
+  nome: string;                  // nome completo
+  cpf?: string;                  // identificação/comissão
+  contato_whatsapp: string;      // telefone internacional +55...
+  veiculo_marca: string;
+  veiculo_modelo: string;
+  veiculo_ano?: number;
+  veiculo_cor?: string;
+  cidade: string;                // cidade de atuação
+  estado: string;                // sigla UF, por exemplo "SP"
+  padrinho_id: string;           // FK -&gt; prestadores.id, OBRIGATÓRIO
+  status: DRIVER_STATUS;
+  qr1_url: string;               // QR1: cadastro do passageiro
+  qr2_url: string;               // QR2: vitrine
+  foto_url?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+type DRIVER_STATUS = "ATIVO" | "BLOQUEADO" | "CANCELADO";
+
+interface CreateMotoristaInput {
+  nome: string;                  // mínimo 3, máximo 100
+  contato_whatsapp: string;      // formato +55...
+  veiculo_marca: string;
+  veiculo_modelo: string;
+  cidade: string;                // mínimo 2 caracteres
+  estado: string;                // exatamente 2 letras e compatível com cidade
+  padrinho_id: string;           // UUID de prestador existente
+  foto_url?: string;
+}
+
+interface UpdateMotoristaInput {
+  nome?: string;
+  contato_whatsapp?: string;
+  veiculo_marca?: string;
+  veiculo_modelo?: string;
+  veiculo_ano?: number;
+  veiculo_cor?: string;
+  cidade?: string;
+  estado?: string;
+  padrinho_id?: string;          // mudança auditada de padrinho
+  status?: DRIVER_STATUS;
+}</code></pre></div>
+<p><code>padrinho_id</code> é obrigatório na criação e nunca pode apontar para prestador inexistente/inativo. Estado deve ser uma UF brasileira válida; a combinação <code>cidade</code> + <code>estado</code> deve ser confirmada pelo catálogo geográfico adotado pelo backend (<strong>Suposição: IBGE ou catálogo equivalente</strong>).</p>
+<h3 id="3-3-passageiro">3.3 Passageiro</h3>
+<div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface Passageiro {
+  id: string;
+  nome: string;
+  whatsapp: string;
+  origem: ORIGEM_PASSAGEIRO;
+  motorista_id: string;          // FK -&gt; motoristas.id (quem indicou)
+  padrinho_id: string;           // FK -&gt; prestadores.id (serviço indicado)
+  convertido: boolean;
+  convertidoEm?: string;
+  nota_interna?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+type ORIGEM_PASSAGEIRO =
+  | "QR_MOTORISTA"
+  | "MOTORISTA_INDICOU"
+  | "MARKETING"
+  | "PADRINHO_INDICOU";
+
+interface CreatePassageiroInput {
+  nome: string;              // mínimo 2, máximo 100
+  whatsapp: string;          // formato internacional +55...
+  origem: ORIGEM_PASSAGEIRO;
+  motorista_id: string;      // vem do token/indicação
+  padrinho_id: string;       // vem do token/indicação
+}</code></pre></div>
+<p>O briefing torna os dois IDs obrigatórios no input. Para <code>MARKETING</code> ou <code>PADRINHO_INDICOU</code>, em que não exista motorista, a lacuna é resolvida por <strong>Suposição de contrato</strong>: enviar <code>motorista_id: null</code> seria uma extensão futura incompatível com a interface acima; até a versão 1, a implementação deve usar um motorista técnico/campanha ou rejeitar a captura sem vínculo com <code>422 BUSINESS_RULE_VIOLATION</code>. Não inventar um campo alternativo silenciosamente.</p>
+<h3 id="3-4-serviço-e-indicação">3.4 Serviço e indicação</h3>
+<div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface Servico {
+  id: string;
+  padrinho_id: string;
+  nome: string;
+  descricao?: string;
+  preco_minimo?: number;     // centavos BRL
+  preco_maximo?: number;     // centavos BRL
+  disponivel: boolean;
+  destaque?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface CreateServicoInput {
+  padrinho_id: string;
+  nome: string;               // mínimo 2, máximo 100
+  descricao?: string;         // máximo 500
+  preco_minimo?: number;      // &gt;= 0
+  preco_maximo?: number;      // &gt;= preco_minimo
+  disponivel?: boolean;       // default true
+}
+
+interface Indicacao {
+  id: string;
+  passageiro_id: string;
+  motorista_id: string;
+  padrinho_id: string;
+  origem: ORIGEM_PASSAGEIRO;
+  convertida: boolean;
+  comissao_valor?: number;    // centavos BRL
+  comissao_data?: string;     // ISO 8601
+  nota?: string;
+  createdAt: string;
+}</code></pre></div>
+<h2 id="4-autenticação-e-autorização">4. Autenticação e autorização</h2>
+<p><strong>Suposição:</strong> o backend usa JWT emitido pelo login OTP de WhatsApp. A API não recebe nem armazena senha.</p>
+<div class="code-wrap"><div class="code-label">text</div><pre><code>POST /v1/auth/send-code  { "whatsapp": "+5511999999999" }
+POST /v1/auth/verify     { "whatsapp": "+5511999999999", "code": "123456" }
+POST /v1/auth/login      alias de send-code/verify conforme implementação</code></pre></div>
+<ul><li>Prestador administra o próprio perfil, serviços, motoristas vinculados e métricas.</li><li>Motorista consulta a própria indicação e QR; não altera comissão nem atribuição histórica.</li><li>Passageiro pode enviar cadastro público pelo QR; leitura de dados administrativos exige token.</li><li><code>403 FORBIDDEN</code> quando o JWT é válido, mas o recurso não pertence ao usuário.</li><li>JWT, OTP e credenciais nunca aparecem em logs ou exemplos reais.</li></ul>
+<h2 id="5-recursos-e-endpoints">5. Recursos e endpoints</h2>
+<p>Todas as rotas abaixo têm prefixo <code>/v1</code>. Os nomes dos parâmetros seguem os contratos (<code>padrinho_id</code>, <code>motorista_id</code> etc.).</p>
+<h3 id="5-1-prestadores">5.1 Prestadores</h3>
+<div class="table-wrap"><table><thead><tr><th>Método e rota</th><th>Corpo/query</th><th>Sucesso</th></tr></thead><tbody><tr><td><code>GET /prestadores</code></td><td><code>page</code>, <code>pageSize</code>, <code>categoria</code>, <code>ativo</code>, <code>search</code></td><td><code>200 ListResponse&lt;Prestador&gt;</code></td></tr><tr><td><code>POST /prestadores</code></td><td><code>CreatePrestadorInput</code></td><td><code>201 Prestador</code></td></tr><tr><td><code>GET /prestadores/:id</code></td><td>—</td><td><code>200 Prestador</code></td></tr><tr><td><code>PATCH /prestadores/:id</code></td><td><code>UpdatePrestadorInput</code></td><td><code>200 Prestador</code></td></tr><tr><td><code>DELETE /prestadores/:id</code></td><td>—</td><td><code>204</code> (soft delete)</td></tr><tr><td><code>GET /prestadores/:id/metricas</code></td><td>período e filtros de métrica</td><td><code>200 MetricasResponse</code></td></tr></tbody></table></div>
+<p><code>POST</code>, <code>PATCH</code> e <code>DELETE</code> são administrativos. <code>categoria</code>, <code>ativo</code> e <code>search</code> são filtros; <code>search</code> procura nome/CNPJ.</p>
+<h3 id="5-2-motoristas">5.2 Motoristas</h3>
+<div class="table-wrap"><table><thead><tr><th>Método e rota</th><th>Corpo/query</th><th>Sucesso</th></tr></thead><tbody><tr><td><code>GET /motoristas</code></td><td><code>page</code>, <code>pageSize</code>, <code>padrinho_id</code>, <code>cidade</code>, <code>estado</code>, <code>status</code>, <code>search</code></td><td><code>200 ListResponse&lt;Motorista&gt;</code></td></tr><tr><td><code>POST /motoristas</code></td><td><code>CreateMotoristaInput</code></td><td><code>201 Motorista</code></td></tr><tr><td><code>GET /motoristas/:id</code></td><td>—</td><td><code>200 Motorista</code></td></tr><tr><td><code>PATCH /motoristas/:id</code></td><td><code>UpdateMotoristaInput</code></td><td><code>200 Motorista</code></td></tr><tr><td><code>DELETE /motoristas/:id</code></td><td>—</td><td><code>204</code></td></tr><tr><td><code>GET /motoristas/:id/qr-codes</code></td><td>—</td><td><code>200 { qr1_url, qr2_url }</code></td></tr><tr><td><code>POST /motoristas/:id/qr-codes/rotate</code></td><td><code>{}</code></td><td><code>201 { qr1_url, qr2_url }</code></td></tr><tr><td><code>GET /motoristas/:id/metricas</code></td><td>período</td><td><code>200 MetricasResponse</code></td></tr></tbody></table></div>
+<p>Rotacionar QR revoga o token anterior; históricos já capturados não mudam de atribuição.</p>
+<h3 id="5-3-passageiros">5.3 Passageiros</h3>
+<div class="table-wrap"><table><thead><tr><th>Método e rota</th><th>Corpo/query</th><th>Sucesso</th></tr></thead><tbody><tr><td><code>GET /passageiros</code></td><td><code>page</code>, <code>pageSize</code>, <code>motorista_id</code>, <code>padrinho_id</code>, <code>origem</code>, <code>convertido</code>, <code>dataDesde</code>, <code>dataAte</code></td><td><code>200 ListResponse&lt;Passageiro&gt;</code></td></tr><tr><td><code>POST /passageiros</code></td><td><code>CreatePassageiroInput</code> + token QR quando aplicável</td><td><code>201 Passageiro</code></td></tr><tr><td><code>GET /passageiros/:id</code></td><td>—</td><td><code>200 Passageiro</code></td></tr><tr><td><code>PATCH /passageiros/:id</code></td><td><code>nome</code>, <code>whatsapp</code>, <code>nota_interna</code>, <code>convertido</code></td><td><code>200 Passageiro</code></td></tr><tr><td><code>DELETE /passageiros/:id</code></td><td>—</td><td><code>204</code></td></tr></tbody></table></div>
+<p>O <code>POST</code> público é rate-limited e gera também uma <code>Indicacao</code> auditável. <code>convertido</code> não deve ser alterado diretamente por cliente público.</p>
+<h3 id="5-4-vitrine-e-serviços">5.4 Vitrine e serviços</h3>
+<div class="table-wrap"><table><thead><tr><th>Método e rota</th><th>Corpo/query</th><th>Sucesso</th></tr></thead><tbody><tr><td><code>GET /servicos</code></td><td><code>padrinho_id</code> obrigatório; <code>disponivel</code>, <code>destaque</code>, paginação</td><td><code>200 ListResponse&lt;Servico&gt;</code></td></tr><tr><td><code>POST /servicos</code></td><td><code>CreateServicoInput</code></td><td><code>201 Servico</code></td></tr><tr><td><code>GET /servicos/:id</code></td><td>—</td><td><code>200 Servico</code></td></tr><tr><td><code>PATCH /servicos/:id</code></td><td>campos de <code>Servico</code></td><td><code>200 Servico</code></td></tr><tr><td><code>DELETE /servicos/:id</code></td><td>—</td><td><code>204</code></td></tr><tr><td><code>GET /vitrines/:padrinho_id</code></td><td><code>motorista_id</code> opcional</td><td><code>200 { prestador, servicos }</code></td></tr></tbody></table></div>
+<p>A vitrine pública só expõe prestador ativo e serviços <code>disponivel=true</code>; alterações exigem autorização do padrinho.</p>
+<h3 id="5-5-indicações-conversões-e-comissões">5.5 Indicações, conversões e comissões</h3>
+<div class="table-wrap"><table><thead><tr><th>Método e rota</th><th>Corpo/query</th><th>Sucesso</th></tr></thead><tbody><tr><td><code>GET /indicacoes</code></td><td><code>page</code>, <code>pageSize</code>, <code>padrinho_id</code>, <code>motorista_id</code>, <code>origem</code>, <code>convertida</code>, <code>dataDesde</code>, <code>dataAte</code></td><td><code>200 ListResponse&lt;Indicacao&gt;</code></td></tr><tr><td><code>POST /indicacoes</code></td><td><code>{ passageiro_id, motorista_id, padrinho_id, origem, nota? }</code></td><td><code>201 Indicacao</code></td></tr><tr><td><code>GET /indicacoes/:id</code></td><td>—</td><td><code>200 Indicacao</code></td></tr><tr><td><code>POST /indicacoes/:id/conversao</code></td><td><code>{ valor_venda_centavos, nota? }</code></td><td><code>200 Indicacao</code></td></tr><tr><td><code>GET /indicacoes/:id/comissao</code></td><td>—</td><td><code>200 Comissao</code></td></tr><tr><td><code>GET /comissoes</code></td><td><code>padrinho_id</code>, <code>motorista_id</code>, <code>status</code>, período, paginação</td><td><code>200 ListResponse&lt;Comissao&gt;</code></td></tr></tbody></table></div>
+<p><strong>Suposição:</strong> a resposta de comissão usa o formato abaixo; o valor nunca vem do cliente:</p>
+<div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface Comissao {
+  id: string; indicacao_id: string; padrinho_id: string; motorista_id: string;
+  base_centavos: number; taxa_percentual: number; valor_centavos: number;
+  status: "PENDENTE" | "APROVADA" | "PAGA" | "CANCELADA";
+  createdAt: string; paidAt?: string;
+}</code></pre></div>
+<h3 id="5-6-métricas">5.6 Métricas</h3>
+<div class="table-wrap"><table><thead><tr><th>Método e rota</th><th>Métricas</th></tr></thead><tbody><tr><td><code>GET /metricas</code></td><td>agregados por padrinho, motorista, origem e período</td></tr><tr><td><code>GET /metricas/motoristas/:id</code></td><td>capturas, conversões, taxa, comissão e QR scans</td></tr><tr><td><code>GET /metricas/prestadores/:id</code></td><td>serviços, indicações, conversões, comissão e ranking de motoristas</td></tr></tbody></table></div>
+<p>Resposta mínima:</p>
+<div class="code-wrap"><div class="code-label">json</div><pre><code>{
+  "periodo": { "de": "2026-12-01", "ate": "2026-12-31" },
+  "capturas": 42, "conversoes": 7, "taxa_conversao": 0.1667,
+  "comissao_centavos": 35000,
+  "por_origem": { "QR_MOTORISTA": 30, "MOTORISTA_INDICOU": 8, "MARKETING": 3, "PADRINHO_INDICOU": 1 }
+}</code></pre></div>
+<h2 id="6-qr-codes-e-atribuição">6. QR codes e atribuição</h2>
+<h3 id="qr1-cadastro">QR1 — cadastro</h3>
+<div class="code-wrap"><div class="code-label">text</div><pre><code>https://app.motorworking.com.br/register?t=&lt;token&gt;&amp;o=QR_MOTORISTA</code></pre></div>
+<p>O token é opaco, aleatório/assinado, não contém PII e aponta para um vínculo motorista/padrinho. O backend valida assinatura, expiração, revogação e status ativo antes de criar passageiro.</p>
+<h3 id="qr2-vitrine">QR2 — vitrine</h3>
+<div class="code-wrap"><div class="code-label">text</div><pre><code>https://app.motorworking.com.br/services?p=&lt;padrinho_id&gt;&amp;m=&lt;motorista_id&gt;&amp;o=QR_MOTORISTA</code></pre></div>
+<p>QR2 é leitura pública. A conversão só recebe atribuição quando o token/IDs são conferidos contra o vínculo vigente; não confiar em query string isolada.</p>
+<p>Regras: usar HTTPS e URL encoding; não usar UUID sequencial como segredo; token expirado retorna <code>400 INVALID_QR_TOKEN</code>; rotação não reescreve indicações históricas; leitura de QR pode ser métrica, mas não é conversão.</p>
+<h2 id="7-conversões-e-comissões">7. Conversões e comissões</h2>
+<ul><li>Ao criar passageiro, o backend cria a indicação com <code>convertida=false</code>.</li></ul>
+<ul><li>A indicação é atribuída ao padrinho e ao motorista derivados do vínculo/token, nunca ao valor sugerido pelo navegador.</li></ul>
+<ul><li>Uma conversão exige confirmação administrativa (<code>POST /indicacoes/:id/conversao</code>) e <code>valor_venda_centavos &gt;= 0</code>.</li></ul>
+<ul><li>Comissão do padrinho é calculada como <code>round(valor_venda_centavos * taxa_comissao_percentual / 100)</code>. O arredondamento é para o centavo mais próximo, definido uma vez no backend.</li></ul>
+<ul><li>A taxa usada é a taxa vigente no momento da conversão e deve ser armazenada na comissão; alteração posterior do prestador não recalcula o passado.</li></ul>
+<ul><li>A atribuição padrão da comissão é ao padrinho (<code>padrinho_id</code>). <strong>Suposição:</strong> eventual reconhecimento ao motorista é uma regra comercial futura e não reduz a comissão do padrinho sem configuração explícita.</li></ul>
+<ul><li>Conversão e criação da comissão são uma transação idempotente. Cancelamento estorna ou marca <code>CANCELADA</code>; nunca apaga o histórico.</li></ul>
+<ul><li>Um passageiro não deve gerar duas comissões para a mesma indicação/serviço; duplicidade retorna o registro existente com a mesma <code>Idempotency-Key</code>.</li></ul>
+<h2 id="8-validação-erros-e-idempotência">8. Validação, erros e idempotência</h2>
+<p>Validação ocorre na borda (handler/schema) e no banco. Campos desconhecidos são rejeitados. Regras mínimas:</p>
+<ul><li>UUID v4: formato hexadecimal padrão.</li><li>ISO 8601: timestamp com timezone.</li><li>WhatsApp: E.164, por exemplo <code>+5511999999999</code>, regex aproximada <code>^\+[1-9]\d{7,14}$</code>.</li><li>Email válido; <code>nome</code> é trimado e respeita limites do contrato.</li><li><code>taxa_comissao_percentual</code> entre 0 e 100.</li><li><code>padrinho_id</code> deve existir e estar ativo; motorista deve estar <code>ATIVO</code> para nova atribuição.</li><li><code>estado</code> deve ser UF válida e combinar com <code>cidade</code>.</li><li><code>preco_minimo &gt;= 0</code> e <code>preco_maximo &gt;= preco_minimo</code>.</li></ul>
+<p>Formato único:</p>
+<div class="code-wrap"><div class="code-label">json</div><pre><code>{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Revise os campos enviados.",
+    "details": [{ "field": "padrinho_id", "issue": "UUID não existe" }],
+    "requestId": "b6f5d7e4-49a5-4c8e-90bb-c3f5fb8d5a10"
+  }
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>HTTP</th><th>Código</th><th>Significado</th></tr></thead><tbody><tr><td>400</td><td><code>BAD_REQUEST</code>, <code>INVALID_JSON</code>, <code>INVALID_QR_TOKEN</code></td><td>requisição malformada/token inválido</td></tr><tr><td>401</td><td><code>UNAUTHORIZED</code>, <code>TOKEN_EXPIRED</code></td><td>autenticação ausente/inválida</td></tr><tr><td>403</td><td><code>FORBIDDEN</code></td><td>sem autorização para o recurso</td></tr><tr><td>404</td><td><code>NOT_FOUND</code></td><td>recurso inexistente/inativo</td></tr><tr><td>409</td><td><code>DUPLICATE_RESOURCE</code>, <code>IDEMPOTENCY_CONFLICT</code></td><td>unicidade ou chave reutilizada com payload diferente</td></tr><tr><td>422</td><td><code>VALIDATION_ERROR</code>, <code>BUSINESS_RULE_VIOLATION</code></td><td>campos válidos sintaticamente, regra de negócio inválida</td></tr><tr><td>429</td><td><code>RATE_LIMITED</code></td><td>limite excedido; inclui <code>Retry-After</code></td></tr><tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td>falha inesperada, sem stack/SQL na resposta</td></tr><tr><td>503</td><td><code>SERVICE_UNAVAILABLE</code></td><td>serviço/DB indisponível</td></tr></tbody></table></div>
+<p><code>POST /passageiros</code>, <code>POST /indicacoes</code>, rotação de QR e conversão aceitam <code>Idempotency-Key</code> (1–128 caracteres, retenção mínima de 24h). Mesma chave e mesmo payload devolvem a resposta original; mesma chave com payload diferente retorna <code>409</code>.</p>
+<h2 id="9-paginação-filtros-e-métricas">9. Paginação, filtros e métricas</h2>
+<p>Todas as coleções aceitam <code>page</code>, <code>pageSize</code>, <code>sortBy</code> allowlisted e <code>sortOrder=ASC|DESC</code>. Datas usam <code>dataDesde</code>/<code>dataAte</code> inclusivas e ISO 8601. Filtros de enum rejeitam valores desconhecidos com <code>400 INVALID_QUERY</code>. Nunca retornar PII além do necessário ao papel autenticado.</p>
+<p>Métricas operacionais recomendadas: latência p95/p99, erros por código/status, cadastros por origem, QR scans, conversão por motorista/padrinho, comissão pendente/paga e uso por serviço. Logs carregam <code>requestId</code>, rota, status e duração; telefone, email, CPF e tokens são redigidos.</p>
+<h2 id="10-implementação-atual-e-lacunas">10. Implementação atual e lacunas</h2>
+<p>O README do repositório informa que o MVP atual não possui backend: perfis e cadastros ficam no <code>localStorage</code>, há seis perfis mock e QR via frontend. Portanto, nenhum endpoint acima deve ser tratado como já disponível em produção. A base URL, autenticação JWT/OTP, banco, catálogo cidade/UF, cálculo de pagamento, retenção de idempotência e métricas são decisões de backend ainda pendentes (<strong>Suposições</strong> deste contrato).</p>
+<p>O frontend legado usa nomes como <code>name</code>, <code>vehicle</code>, <code>photo</code>, <code>service</code>, <code>category</code>, <code>referente</code> e <code>servico</code>. Um adaptador de leitura pode manter essa compatibilidade; ele não altera o contrato oficial deste arquivo nem os enums obrigatórios.</p>
+<h2 id="11-fluxos-executáveis">11. Fluxos executáveis</h2>
+<h3 id="11-1-criar-prestador">11.1 Criar prestador</h3>
+<div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/prestadores' \
+  -H 'Authorization: Bearer &lt;JWT&gt;' -H 'Content-Type: application/json' \
+  -d '{
+    "nome":"Casa Verde Saúde",
+    "contato_email":"contato@casaverde.example",
+    "contato_whatsapp":"+5511999998888",
+    "categoria":"SAUDE",
+    "plano":"FREE",
+    "taxa_comissao_percentual":10,
+    "descricao":"Atendimento local"
+  }'</code></pre></div>
+<p>Resposta <code>201</code> (campos gerados abreviados apenas no exemplo):</p>
+<div class="code-wrap"><div class="code-label">json</div><pre><code>{"id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","nome":"Casa Verde Saúde","categoria":"SAUDE","plano":"FREE","taxa_comissao_percentual":10,"ativo":true,"createdAt":"2026-12-02T22:00:00Z","updatedAt":"2026-12-02T22:00:00Z"}</code></pre></div>
+<h3 id="11-2-criar-motorista-com-padrinho-obrigatório">11.2 Criar motorista com padrinho obrigatório</h3>
+<div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/motoristas' \
+  -H 'Authorization: Bearer &lt;JWT&gt;' -H 'Content-Type: application/json' \
+  -d '{
+    "nome":"João da Silva",
+    "contato_whatsapp":"+5511991112233",
+    "veiculo_marca":"Toyota",
+    "veiculo_modelo":"Corolla",
+    "cidade":"São Paulo",
+    "estado":"SP",
+    "padrinho_id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f"
+  }'</code></pre></div>
+<p>Resposta <code>201</code> inclui <code>status:"ATIVO"</code>, <code>qr1_url</code> e <code>qr2_url</code>.</p>
+<h3 id="11-3-capturar-passageiro-pelo-qr1">11.3 Capturar passageiro pelo QR1</h3>
+<div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/passageiros' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: 5f6c3c44-8d26-4a4d-bb2e-3f8b0dbb8c17' \
+  -d '{
+    "nome":"Maria Oliveira",
+    "whatsapp":"+5511987654321",
+    "origem":"QR_MOTORISTA",
+    "motorista_id":"0a0f8d4e-8f1b-4fa9-a1a4-4ad3bd0fdd02",
+    "padrinho_id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f"
+  }'</code></pre></div>
+<p>Resposta <code>201</code> contém <code>convertido:false</code>, timestamps e cria a indicação correspondente.</p>
+<h3 id="11-4-listar-vitrine">11.4 Listar vitrine</h3>
+<div class="code-wrap"><div class="code-label">bash</div><pre><code>curl 'https://api.motorworking.com.br/v1/servicos?padrinho_id=9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f&amp;disponivel=true&amp;page=1&amp;pageSize=20'</code></pre></div>
+<h3 id="11-5-confirmar-conversão">11.5 Confirmar conversão</h3>
+<div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/indicacoes/a6e2f6de-0db3-4a1e-ae5d-8750f3ee98ca/conversao' \
+  -H 'Authorization: Bearer &lt;JWT&gt;' -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: 2d32e8f1-9a9d-43f8-a2c2-5ac3a33ab111' \
+  -d '{"valor_venda_centavos":35000,"nota":"Primeiro atendimento confirmado"}'</code></pre></div>
+<p>Com taxa de 10%, o backend persiste <code>comissao_valor:3500</code>, marca a indicação como convertida e não cria uma segunda comissão em repetição idempotente.</p></main></div>
+<footer>motorWorking · API Design · documento autocontido para consulta offline</footer>
+</body></html>
