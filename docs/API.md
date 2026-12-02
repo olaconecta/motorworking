@@ -78,7 +78,19 @@ type PassengerOrigin = 'QR' | 'INDICADOR' | 'MARKETING';
 type ReferralStatus = 'CAPTURED' | 'CONTACTED' | 'CONVERTED' | 'REWARDED' | 'CANCELLED';
 type RewardType = 'PROVIDER_COMMISSION' | 'DRIVER_RECOGNITION' | 'PASSENGER_BONUS';
 type RewardStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED';
-type ServiceCategory = 'TAXI' | 'DELIVERY' | 'MUTIRAO' | 'SERVICO';
+type SERVICE_CATEGORY =
+  | "TRANSPORTE"      // táxi, aplicativo, fretes
+  | "ENTREGAS"         // motoboy, Correios, logística
+  | "SERVICOS_HOME"    // encanador, eletricista, pintor, marceneiro
+  | "SAUDE_BEMESTAR"   // massagista, personal, nutricionista
+  | "EDUCACAO_AULAS"   // reforço, idiomas, música, consultoria técnica
+  | "TECNOLOGIA"       // webdesigner, programador, designer gráfico
+  | "COMERCIO"         // mercadinho, vendas, produtos artesanais
+  | "EVENTOS"          // DJs, fotógrafos, Buffet, decoração
+  | "BELEZA"           // cabeleireiro, manicure, maquiador
+  | "ADMINISTRATIVO"   // contabilidade, advocacia, consultoria
+  | "PET_SHOP"         // banho e tosa, passeador, hospedagem
+  | "OUTROS";          // categoria livre (campo texto opcional)
 
 interface AuditFields { createdAt: ISODate; updatedAt: ISODate; deletedAt: ISODate | null; }
 interface AuditUserFields { createdBy: UUID | null; updatedBy: UUID | null; }
@@ -97,6 +109,7 @@ interface Padrinho extends AuditFields, AuditUserFields {
   slug: string;             // [a-z0-9-], 3–80, único
   name: string;             // 2–120
   description: string | null; // <= 2.000
+  servico_descricao?: string; // para "OUTROS", descrever o serviço específico
   whatsapp: string;         // E.164, ex. 5511999999999
   email: string | null;
   website: string | null;  // URL https/http
@@ -106,6 +119,7 @@ interface Padrinho extends AuditFields, AuditUserFields {
 interface CreatePadrinhoInput {
   name: string;
   description?: string | null;
+  servico_descricao?: string; // para "OUTROS", descrever o serviço específico
   whatsapp: string;
   email?: string | null;
   website?: string | null;
@@ -130,7 +144,7 @@ interface Motorista extends AuditFields, AuditUserFields {
   whatsapp: string;
   email: string | null;
   website: string | null;
-  category: ServiceCategory;
+  category: SERVICE_CATEGORY;
   status: UserStatus;
   qrLinks: { passenger: string; showcase: string };
 }
@@ -142,7 +156,7 @@ interface CreateMotoristaInput {
   whatsapp: string;
   email?: string | null;
   website?: string | null;
-  category: ServiceCategory;
+  category: SERVICE_CATEGORY;
 }
 interface UpdateMotoristaInput extends Partial<Omit<CreateMotoristaInput, 'padrinhoId'>> {
   padrinhoId?: UUID;
@@ -193,7 +207,7 @@ interface Servico extends AuditFields {
   padrinhoId: UUID;
   name: string;
   description: string | null;
-  category: ServiceCategory;
+  category: SERVICE_CATEGORY;
   price: Money | null;
   whatsapp: string | null; // se diferente do padrinho
   imageUrl: string | null;
@@ -204,7 +218,7 @@ interface CreateServicoInput {
   padrinhoId: UUID;
   name: string;
   description?: string | null;
-  category: ServiceCategory;
+  category: SERVICE_CATEGORY;
   price?: Money | null;
   whatsapp?: string | null;
   imageUrl?: string | null;
@@ -328,7 +342,7 @@ const uuid = z.string().uuid();
 const e164 = z.string().regex(/^\d{10,15}$/, 'Use telefone em formato E.164 sem +.');
 const url = z.string().url().refine(v => /^https?:\/\//.test(v), 'URL deve usar http ou https.');
 const name = z.string().trim().min(2).max(120);
-const category = z.enum(['TAXI', 'DELIVERY', 'MUTIRAO', 'SERVICO']);
+const category = z.enum(['TRANSPORTE', 'ENTREGAS', 'SERVICOS_HOME', 'SAUDE_BEMESTAR', 'EDUCACAO_AULAS', 'TECNOLOGIA', 'COMERCIO', 'EVENTOS', 'BELEZA', 'ADMINISTRATIVO', 'PET_SHOP', 'OUTROS']);
 const money = z.object({ amountCents: z.number().int().nonnegative().max(100_000_000), currency: z.literal('BRL') });
 
 export const createPadrinhoSchema = z.object({
@@ -416,7 +430,7 @@ Supabase Auth fornece `auth.users.id`. As tabelas de domínio usam UUID e RLS; `
 create type user_status as enum ('ACTIVE', 'INACTIVE');
 create type passenger_origin as enum ('QR', 'INDICADOR', 'MARKETING');
 create type referral_status as enum ('CAPTURED', 'CONTACTED', 'CONVERTED', 'REWARDED', 'CANCELLED');
-create type service_category as enum ('TAXI', 'DELIVERY', 'MUTIRAO', 'SERVICO');
+create type service_category as enum ('TRANSPORTE', 'ENTREGAS', 'SERVICOS_HOME', 'SAUDE_BEMESTAR', 'EDUCACAO_AULAS', 'TECNOLOGIA', 'COMERCIO', 'EVENTOS', 'BELEZA', 'ADMINISTRATIVO', 'PET_SHOP', 'OUTROS');
 create type reward_type as enum ('PROVIDER_COMMISSION', 'DRIVER_RECOGNITION', 'PASSENGER_BONUS');
 create type reward_status as enum ('PENDING', 'APPROVED', 'PAID', 'CANCELLED');
 
@@ -521,7 +535,7 @@ curl -X POST https://api.motorworking.app/api/padrinhos \
 ```bash
 curl -X POST https://api.motorworking.app/api/motoristas \
   -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' \
-  -d '{"name":"João da Silva","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","vehicleDescription":"Onix branco · ABC-1234","whatsapp":"5511991112233","category":"TAXI"}'
+  -d '{"name":"João da Silva","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","vehicleDescription":"Onix branco · ABC-1234","whatsapp":"5511991112233","category":"TRANSPORTE"}'
 ```
 
 Resposta `201` inclui `qrLinks`:
@@ -530,7 +544,7 @@ Resposta `201` inclui `qrLinks`:
 {
   "id":"0a0f8d4e-8f1b-4fa9-a1a4-4ad3bd0fdd02","slug":"joao-da-silva","name":"João da Silva",
   "padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","vehicleDescription":"Onix branco · ABC-1234",
-  "vehiclePhotoUrl":null,"whatsapp":"5511991112233","email":null,"website":null,"category":"TAXI","status":"ACTIVE",
+  "vehiclePhotoUrl":null,"whatsapp":"5511991112233","email":null,"website":null,"category":"TRANSPORTE","status":"ACTIVE",
   "qrLinks":{"passenger":"https://motorworking.app/cadastro-passageiro?t=eyJ...&origem=qr","showcase":"https://motorworking.app/vitrine/casa-verde-saude?ref=eyJ...&origem=qr"},
   "createdAt":"2026-12-02T22:01:00Z","updatedAt":"2026-12-02T22:01:00Z","deletedAt":null,"createdBy":null,"updatedBy":null
 }
@@ -560,7 +574,7 @@ curl 'https://api.motorworking.app/api/servicos?padrinhoId=9b8d4e2a-5b57-4d1c-9c
 ```
 
 ```json
-{"data":[{"id":"a1111111-1111-4111-8111-111111111111","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","name":"Táxi / corrida","description":"Corridas locais","category":"TAXI","price":null,"whatsapp":null,"imageUrl":null,"sortOrder":0,"status":"ACTIVE","createdAt":"2026-12-02T22:04:00Z","updatedAt":"2026-12-02T22:04:00Z","deletedAt":null}],"meta":{"page":1,"pageSize":20,"total":1,"totalPages":1,"hasNext":false}}
+{"data":[{"id":"a1111111-1111-4111-8111-111111111111","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","name":"Studio Pixel","description":"Criação de sites e identidade visual","category":"TECNOLOGIA","price":null,"whatsapp":null,"imageUrl":null,"sortOrder":0,"status":"ACTIVE","createdAt":"2026-12-02T22:04:00Z","updatedAt":"2026-12-02T22:04:00Z","deletedAt":null}],"meta":{"page":1,"pageSize":20,"total":1,"totalPages":1,"hasNext":false}}
 ```
 
 ### 8.5 Marcar conversão e recompensas

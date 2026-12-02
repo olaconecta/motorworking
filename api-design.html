@@ -60,6 +60,7 @@ interface ListResponse&lt;T&gt; { data: T[]; meta: PageMeta; }</code></pre></div
   contato_whatsapp: string;           // telefone internacional E.164
   categoria: SERVICE_CATEGORY;
   descricao?: string;                 // breve descrição
+  servico_descricao?: string;         // para "OUTROS", descrever o serviço específico
   plano: PLANO;
   taxa_comissao_percentual: number;  // 0..100, definida pelo padrinho
   ativo: boolean;
@@ -67,7 +68,19 @@ interface ListResponse&lt;T&gt; { data: T[]; meta: PageMeta; }</code></pre></div
   updatedAt: string;                  // ISO 8601
 }
 
-type SERVICE_CATEGORY = "TAXI" | "DELIVERY" | "SAUDE" | "EDUCACAO" | "OUTRO";
+type SERVICE_CATEGORY =
+  | "TRANSPORTE"      // táxi, aplicativo, fretes
+  | "ENTREGAS"         // motoboy, Correios, logística
+  | "SERVICOS_HOME"    // encanador, eletricista, pintor, marceneiro
+  | "SAUDE_BEMESTAR"   // massagista, personal, nutricionista
+  | "EDUCACAO_AULAS"   // reforço, idiomas, música, consultoria técnica
+  | "TECNOLOGIA"       // webdesigner, programador, designer gráfico
+  | "COMERCIO"         // mercadinho, vendas, produtos artesanais
+  | "EVENTOS"          // DJs, fotógrafos, Buffet, decoração
+  | "BELEZA"           // cabeleireiro, manicure, maquiador
+  | "ADMINISTRATIVO"   // contabilidade, advocacia, consultoria
+  | "PET_SHOP"         // banho e tosa, passeador, hospedagem
+  | "OUTROS";          // categoria livre (campo texto opcional)
 type PLANO = "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
 
 interface CreatePrestadorInput {
@@ -284,13 +297,13 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
     "nome":"Casa Verde Saúde",
     "contato_email":"contato@casaverde.example",
     "contato_whatsapp":"+5511999998888",
-    "categoria":"SAUDE",
+    "categoria":"SAUDE_BEMESTAR",
     "plano":"FREE",
     "taxa_comissao_percentual":10,
     "descricao":"Atendimento local"
   }'</code></pre></div>
 <p>Resposta <code>201</code> (campos gerados abreviados apenas no exemplo):</p>
-<div class="code-wrap"><div class="code-label">json</div><pre><code>{"id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","nome":"Casa Verde Saúde","categoria":"SAUDE","plano":"FREE","taxa_comissao_percentual":10,"ativo":true,"createdAt":"2026-12-02T22:00:00Z","updatedAt":"2026-12-02T22:00:00Z"}</code></pre></div>
+<div class="code-wrap"><div class="code-label">json</div><pre><code>{"id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","nome":"Casa Verde Saúde","categoria":"SAUDE_BEMESTAR","plano":"FREE","taxa_comissao_percentual":10,"ativo":true,"createdAt":"2026-12-02T22:00:00Z","updatedAt":"2026-12-02T22:00:00Z"}</code></pre></div>
 <h3 id="11-2-criar-motorista-com-padrinho-obrigatório">11.2 Criar motorista com padrinho obrigatório</h3>
 <div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/motoristas' \
   -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
