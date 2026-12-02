@@ -53,11 +53,11 @@ PRESTADOR/PADRINHO ── indica ──> MOTORISTA ── indica ──> PASSAGE
 
 - `Content-Type: application/json` em requisições com corpo; `Accept: application/json`.
 - IDs são UUID v4. Datas são ISO 8601 com timezone, preferencialmente UTC (`2026-12-02T22:03:00Z`).
-- Campos do contrato oficial usam `snake_case`, por exemplo `padrinho_id` e `createdAt` nos contratos fornecidos. **Suposição de serialização:** manter exatamente os nomes abaixo; se a implementação usar `created_at` no banco, o adaptador converte apenas na borda.
+- Os nomes de campos do contrato são normativos e podem combinar `snake_case` (por exemplo, `padrinho_id`) com `camelCase` nos timestamps (`createdAt`, `updatedAt`, `paidAt`), conforme os contratos abaixo. **Suposição de serialização:** manter exatamente esses nomes na API; se a implementação usar `created_at` no banco, o adaptador converte apenas na borda.
 - Valores monetários são inteiros em centavos de BRL (`comissao_valor`, `preco_minimo`, `preco_maximo`); não usar ponto flutuante para dinheiro.
 - `X-Request-Id` pode ser enviado; o servidor o devolve. Se ausente, gera UUID.
 - `DELETE` é soft delete e idempotente: retorna `204` também quando o recurso já estiver inativo.
-- Operações administrativas exigem `Authorization: Bearer <JWT>`. Captura pública via QR é limitada por token/IP.
+- Operações administrativas exigem autenticação Bearer. Captura pública via QR usa token/IP.
 
 ### Resposta de coleção
 
@@ -80,7 +80,7 @@ interface Prestador {
   nome: string;                       // razão social / nome fantasia
   cnpj?: string;                      // CNPJ ou CPF, para comissões
   contato_email: string;              // RFC 5322
-  contato_whatsapp: string;           // telefone internacional +55...
+  contato_whatsapp: string;           // telefone internacional E.164
   categoria: SERVICE_CATEGORY;
   descricao?: string;                 // breve descrição
   plano: PLANO;
@@ -96,7 +96,7 @@ type PLANO = "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
 interface CreatePrestadorInput {
   nome: string;                       // máximo 100 caracteres
   contato_email: string;              // email válido
-  contato_whatsapp: string;           // formato internacional +55...
+  contato_whatsapp: string;           // formato internacional E.164
   categoria: SERVICE_CATEGORY;
   plano?: PLANO;                      // default "FREE"
   taxa_comissao_percentual?: number;  // default 10
@@ -123,7 +123,7 @@ interface Motorista {
   id: string;                    // UUID v4
   nome: string;                  // nome completo
   cpf?: string;                  // identificação/comissão
-  contato_whatsapp: string;      // telefone internacional +55...
+  contato_whatsapp: string;      // telefone internacional E.164
   veiculo_marca: string;
   veiculo_modelo: string;
   veiculo_ano?: number;
@@ -143,7 +143,7 @@ type DRIVER_STATUS = "ATIVO" | "BLOQUEADO" | "CANCELADO";
 
 interface CreateMotoristaInput {
   nome: string;                  // mínimo 3, máximo 100
-  contato_whatsapp: string;      // formato +55...
+  contato_whatsapp: string;      // formato E.164
   veiculo_marca: string;
   veiculo_modelo: string;
   cidade: string;                // mínimo 2 caracteres
@@ -193,7 +193,7 @@ type ORIGEM_PASSAGEIRO =
 
 interface CreatePassageiroInput {
   nome: string;              // mínimo 2, máximo 100
-  whatsapp: string;          // formato internacional +55...
+  whatsapp: string;          // formato internacional E.164
   origem: ORIGEM_PASSAGEIRO;
   motorista_id: string;      // vem do token/indicação
   padrinho_id: string;       // vem do token/indicação
@@ -444,7 +444,7 @@ O frontend legado usa nomes como `name`, `vehicle`, `photo`, `service`, `categor
 
 ```bash
 curl -X POST 'https://api.motorworking.com.br/v1/prestadores' \
-  -H 'Authorization: Bearer <JWT>' -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -d '{
     "nome":"Casa Verde Saúde",
     "contato_email":"contato@casaverde.example",
@@ -466,7 +466,7 @@ Resposta `201` (campos gerados abreviados apenas no exemplo):
 
 ```bash
 curl -X POST 'https://api.motorworking.com.br/v1/motoristas' \
-  -H 'Authorization: Bearer <JWT>' -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -d '{
     "nome":"João da Silva",
     "contato_whatsapp":"+5511991112233",
@@ -507,7 +507,7 @@ curl 'https://api.motorworking.com.br/v1/servicos?padrinho_id=9b8d4e2a-5b57-4d1c
 
 ```bash
 curl -X POST 'https://api.motorworking.com.br/v1/indicacoes/a6e2f6de-0db3-4a1e-ae5d-8750f3ee98ca/conversao' \
-  -H 'Authorization: Bearer <JWT>' -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: 2d32e8f1-9a9d-43f8-a2c2-5ac3a33ab111' \
   -d '{"valor_venda_centavos":35000,"nota":"Primeiro atendimento confirmado"}'
 ```

@@ -43,7 +43,7 @@ header{background:linear-gradient(135deg,#082f35 0%,#0b6e69 62%,#42a883 100%);co
 <div class="table-wrap"><table><thead><tr><th>Origem</th><th>Quando usar</th><th>Atribuição esperada</th></tr></thead><tbody><tr><td><code>QR_MOTORISTA</code></td><td>passageiro escaneou o QR1 do carro</td><td>motorista e padrinho vêm do token QR assinado</td></tr><tr><td><code>MOTORISTA_INDICOU</code></td><td>motorista indicou presencialmente</td><td><code>motorista_id</code> e <code>padrinho_id</code> são obrigatórios</td></tr><tr><td><code>MARKETING</code></td><td>tráfego pago ou orgânico sem indicação pessoal</td><td>motorista/padrinho podem ser nulos no contrato de captação; se houver campanha atribuída, o backend registra a campanha</td></tr><tr><td><code>PADRINHO_INDICOU</code></td><td>padrinho indicou diretamente</td><td><code>padrinho_id</code> é obrigatório; <code>motorista_id</code> pode ser nulo</td></tr></tbody></table></div>
 <p><strong>Regra de atribuição:</strong> a origem é imutável após a criação. Para <code>QR_MOTORISTA</code>, o cliente não escolhe livremente IDs: o backend valida o token e deriva o par motorista/padrinho. O vínculo vigente no momento da captura é o vínculo usado para a indicação.</p>
 <h2 id="2-convenções-http">2. Convenções HTTP</h2>
-<ul><li><code>Content-Type: application/json</code> em requisições com corpo; <code>Accept: application/json</code>.</li><li>IDs são UUID v4. Datas são ISO 8601 com timezone, preferencialmente UTC (<code>2026-12-02T22:03:00Z</code>).</li><li>Campos do contrato oficial usam <code>snake_case</code>, por exemplo <code>padrinho_id</code> e <code>createdAt</code> nos contratos fornecidos. <strong>Suposição de serialização:</strong> manter exatamente os nomes abaixo; se a implementação usar <code>created_at</code> no banco, o adaptador converte apenas na borda.</li><li>Valores monetários são inteiros em centavos de BRL (<code>comissao_valor</code>, <code>preco_minimo</code>, <code>preco_maximo</code>); não usar ponto flutuante para dinheiro.</li><li><code>X-Request-Id</code> pode ser enviado; o servidor o devolve. Se ausente, gera UUID.</li><li><code>DELETE</code> é soft delete e idempotente: retorna <code>204</code> também quando o recurso já estiver inativo.</li><li>Operações administrativas exigem <code>Authorization: Bearer &lt;JWT&gt;</code>. Captura pública via QR é limitada por token/IP.</li></ul>
+<ul><li><code>Content-Type: application/json</code> em requisições com corpo; <code>Accept: application/json</code>.</li><li>IDs são UUID v4. Datas são ISO 8601 com timezone, preferencialmente UTC (<code>2026-12-02T22:03:00Z</code>).</li><li>Os nomes de campos do contrato são normativos e podem combinar <code>snake_case</code> (por exemplo, <code>padrinho_id</code>) com <code>camelCase</code> nos timestamps (<code>createdAt</code>, <code>updatedAt</code>, <code>paidAt</code>), conforme os contratos abaixo. <strong>Suposição de serialização:</strong> manter exatamente esses nomes na API; se a implementação usar <code>created_at</code> no banco, o adaptador converte apenas na borda.</li><li>Valores monetários são inteiros em centavos de BRL (<code>comissao_valor</code>, <code>preco_minimo</code>, <code>preco_maximo</code>); não usar ponto flutuante para dinheiro.</li><li><code>X-Request-Id</code> pode ser enviado; o servidor o devolve. Se ausente, gera UUID.</li><li><code>DELETE</code> é soft delete e idempotente: retorna <code>204</code> também quando o recurso já estiver inativo.</li><li>Operações administrativas exigem autenticação Bearer. Captura pública via QR usa token/IP.</li></ul>
 <h3 id="resposta-de-coleção">Resposta de coleção</h3>
 <div class="code-wrap"><div class="code-label">typescript</div><pre><code>interface PageMeta {
   page: number; pageSize: number; total: number; totalPages: number; hasNext: boolean;
@@ -57,7 +57,7 @@ interface ListResponse&lt;T&gt; { data: T[]; meta: PageMeta; }</code></pre></div
   nome: string;                       // razão social / nome fantasia
   cnpj?: string;                      // CNPJ ou CPF, para comissões
   contato_email: string;              // RFC 5322
-  contato_whatsapp: string;           // telefone internacional +55...
+  contato_whatsapp: string;           // telefone internacional E.164
   categoria: SERVICE_CATEGORY;
   descricao?: string;                 // breve descrição
   plano: PLANO;
@@ -73,7 +73,7 @@ type PLANO = "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
 interface CreatePrestadorInput {
   nome: string;                       // máximo 100 caracteres
   contato_email: string;              // email válido
-  contato_whatsapp: string;           // formato internacional +55...
+  contato_whatsapp: string;           // formato internacional E.164
   categoria: SERVICE_CATEGORY;
   plano?: PLANO;                      // default "FREE"
   taxa_comissao_percentual?: number;  // default 10
@@ -95,7 +95,7 @@ interface UpdatePrestadorInput {
   id: string;                    // UUID v4
   nome: string;                  // nome completo
   cpf?: string;                  // identificação/comissão
-  contato_whatsapp: string;      // telefone internacional +55...
+  contato_whatsapp: string;      // telefone internacional E.164
   veiculo_marca: string;
   veiculo_modelo: string;
   veiculo_ano?: number;
@@ -115,7 +115,7 @@ type DRIVER_STATUS = "ATIVO" | "BLOQUEADO" | "CANCELADO";
 
 interface CreateMotoristaInput {
   nome: string;                  // mínimo 3, máximo 100
-  contato_whatsapp: string;      // formato +55...
+  contato_whatsapp: string;      // formato E.164
   veiculo_marca: string;
   veiculo_modelo: string;
   cidade: string;                // mínimo 2 caracteres
@@ -160,7 +160,7 @@ type ORIGEM_PASSAGEIRO =
 
 interface CreatePassageiroInput {
   nome: string;              // mínimo 2, máximo 100
-  whatsapp: string;          // formato internacional +55...
+  whatsapp: string;          // formato internacional E.164
   origem: ORIGEM_PASSAGEIRO;
   motorista_id: string;      // vem do token/indicação
   padrinho_id: string;       // vem do token/indicação
@@ -279,7 +279,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
 <h2 id="11-fluxos-executáveis">11. Fluxos executáveis</h2>
 <h3 id="11-1-criar-prestador">11.1 Criar prestador</h3>
 <div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/prestadores' \
-  -H 'Authorization: Bearer &lt;JWT&gt;' -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -d '{
     "nome":"Casa Verde Saúde",
     "contato_email":"contato@casaverde.example",
@@ -293,7 +293,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
 <div class="code-wrap"><div class="code-label">json</div><pre><code>{"id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","nome":"Casa Verde Saúde","categoria":"SAUDE","plano":"FREE","taxa_comissao_percentual":10,"ativo":true,"createdAt":"2026-12-02T22:00:00Z","updatedAt":"2026-12-02T22:00:00Z"}</code></pre></div>
 <h3 id="11-2-criar-motorista-com-padrinho-obrigatório">11.2 Criar motorista com padrinho obrigatório</h3>
 <div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/motoristas' \
-  -H 'Authorization: Bearer &lt;JWT&gt;' -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -d '{
     "nome":"João da Silva",
     "contato_whatsapp":"+5511991112233",
@@ -320,7 +320,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
 <div class="code-wrap"><div class="code-label">bash</div><pre><code>curl 'https://api.motorworking.com.br/v1/servicos?padrinho_id=9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f&amp;disponivel=true&amp;page=1&amp;pageSize=20'</code></pre></div>
 <h3 id="11-5-confirmar-conversão">11.5 Confirmar conversão</h3>
 <div class="code-wrap"><div class="code-label">bash</div><pre><code>curl -X POST 'https://api.motorworking.com.br/v1/indicacoes/a6e2f6de-0db3-4a1e-ae5d-8750f3ee98ca/conversao' \
-  -H 'Authorization: Bearer &lt;JWT&gt;' -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: 2d32e8f1-9a9d-43f8-a2c2-5ac3a33ab111' \
   -d '{"valor_venda_centavos":35000,"nota":"Primeiro atendimento confirmado"}'</code></pre></div>
 <p>Com taxa de 10%, o backend persiste <code>comissao_valor:3500</code>, marca a indicação como convertida e não cria uma segunda comissão em repetição idempotente.</p></main></div>
