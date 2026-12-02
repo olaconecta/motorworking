@@ -217,7 +217,7 @@ interface Indicacao {
 <h2 id="4-autenticação-e-autorização">4. Autenticação e autorização</h2>
 <p><strong>Suposição:</strong> o backend usa JWT emitido pelo login OTP de WhatsApp. A API não recebe nem armazena senha.</p>
 <div class="code-wrap"><div class="code-label">text</div><pre><code>POST /v1/auth/send-code  { "whatsapp": "+5511999999999" }
-POST /v1/auth/verify     { "whatsapp": "+5511999999999", "code": "123456" }
+POST /v1/auth/verify     { "whatsapp": "+5511999988888", "code": "123456" }
 POST /v1/auth/login      alias de send-code/verify conforme implementação</code></pre></div>
 <ul><li>Prestador administra o próprio perfil, serviços, motoristas vinculados e métricas.</li><li>Motorista consulta a própria indicação e QR; não altera comissão nem atribuição histórica.</li><li>Passageiro pode enviar cadastro público pelo QR; leitura de dados administrativos exige token.</li><li><code>403 FORBIDDEN</code> quando o JWT é válido, mas o recurso não pertence ao usuário.</li><li>JWT, OTP e credenciais nunca aparecem em logs ou exemplos reais.</li></ul>
 <h2 id="5-recursos-e-endpoints">5. Recursos e endpoints</h2>
@@ -271,7 +271,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
 <ul><li>Um passageiro não deve gerar duas comissões para a mesma indicação/serviço; duplicidade retorna o registro existente com a mesma <code>Idempotency-Key</code>.</li></ul>
 <h2 id="8-validação-erros-e-idempotência">8. Validação, erros e idempotência</h2>
 <p>Validação ocorre na borda (handler/schema) e no banco. Campos desconhecidos são rejeitados. Regras mínimas:</p>
-<ul><li>UUID v4: formato hexadecimal padrão.</li><li>ISO 8601: timestamp com timezone.</li><li>WhatsApp: E.164, por exemplo <code>+5511999999999</code>, regex aproximada <code>^\+[1-9]\d{7,14}$</code>.</li><li>Email válido; <code>nome</code> é trimado e respeita limites do contrato.</li><li><code>taxa_comissao_percentual</code> entre 0 e 100.</li><li><code>padrinho_id</code> deve existir e estar ativo; motorista deve estar <code>ATIVO</code> para nova atribuição.</li><li><code>estado</code> deve ser UF válida e combinar com <code>cidade</code>.</li><li><code>preco_minimo &gt;= 0</code> e <code>preco_maximo &gt;= preco_minimo</code>.</li></ul>
+<ul><li>UUID v4: formato hexadecimal padrão.</li><li>ISO 8601: timestamp com timezone.</li><li>WhatsApp: E.164, por exemplo <code>+5511999922333</code>, regex aproximada <code>^\+[1-9]\d{7,14}$</code>.</li><li>Email válido; <code>nome</code> é trimado e respeita limites do contrato.</li><li><code>taxa_comissao_percentual</code> entre 0 e 100.</li><li><code>padrinho_id</code> deve existir e estar ativo; motorista deve estar <code>ATIVO</code> para nova atribuição.</li><li><code>estado</code> deve ser UF válida e combinar com <code>cidade</code>.</li><li><code>preco_minimo &gt;= 0</code> e <code>preco_maximo &gt;= preco_minimo</code>.</li></ul>
 <p>Formato único:</p>
 <div class="code-wrap"><div class="code-label">json</div><pre><code>{
   "error": {
@@ -296,7 +296,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
   -d '{
     "nome":"Casa Verde Saúde",
     "contato_email":"contato@casaverde.example",
-    "contato_whatsapp":"+5511999998888",
+    "contato_whatsapp":"+5511999944321",
     "categoria":"SAUDE_BEMESTAR",
     "plano":"FREE",
     "taxa_comissao_percentual":10,
@@ -309,7 +309,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
   -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
   -d '{
     "nome":"João da Silva",
-    "contato_whatsapp":"+5511991112233",
+    "contato_whatsapp":"+5511999944321",
     "veiculo_marca":"Toyota",
     "veiculo_modelo":"Corolla",
     "cidade":"São Paulo",
@@ -323,7 +323,7 @@ POST /v1/auth/login      alias de send-code/verify conforme implementação</cod
   -H 'Idempotency-Key: 5f6c3c44-8d26-4a4d-bb2e-3f8b0dbb8c17' \
   -d '{
     "nome":"Maria Oliveira",
-    "whatsapp":"+5511987654321",
+    "whatsapp":"+5511999944321",
     "origem":"QR_MOTORISTA",
     "motorista_id":"0a0f8d4e-8f1b-4fa9-a1a4-4ad3bd0fdd02",
     "padrinho_id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f"
