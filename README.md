@@ -8,8 +8,9 @@ A demo está publicada em **https://olaconecta.github.io/motorworking/**.
 
 - A aba **Motoristas** lista os perfis de demonstração.
 - Os filtros segmentam por Táxi, Delivery, Mutirão e Serviços.
-- **Convide passageiros** abre um QR Code com link único do motorista.
-- **Quero entrar** salva novos cadastros no `localStorage` do navegador e gera o QR Code imediatamente.
+- **Gerar os 2 QR codes** abre os dois links distintos: QR 1 para cadastro de passageiro e QR 2 para a vitrine pública do motorista.
+- A página **Cadastro de passageiro** recebe `referente` e `servico` pela URL, pré-preenche o serviço indicado e registra a atribuição ao motorista no `localStorage`.
+- A página **Vitrine pública** (`/motorista/?slug=...`) lista o menu de produtos/serviços sem login.
 
 > Este primeiro MVP não tem backend: os dados criados pelo usuário ficam apenas no navegador em que foram cadastrados. Os seis perfis iniciais são mock data para a demo.
 
