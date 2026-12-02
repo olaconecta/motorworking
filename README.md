@@ -26,7 +26,7 @@ Não há dependências para instalar. O QR Code usa [qrcode.js](https://github.c
 
 ## Deploy
 
-O deploy acontece automaticamente no GitHub Pages com GitHub Actions sempre que há push em `main`. O workflow está em `.github/workflows/pages.yml`.
+O deploy acontece automaticamente no GitHub Pages (source: branch `main`, raiz `/`) sempre que há push. A URL pública é `https://olaconecta.github.io/motorworking/`.
 
 Para publicar uma cópia própria:
 
