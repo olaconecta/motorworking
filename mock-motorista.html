@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mockup do cadastro de motorista motorWorking">
+  <title>Cadastro do motorista — motorWorking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#18231f;--muted:#718078;--cream:#f4f1e9;--paper:#fffdf8;--lime:#d8f34b;--orange:#ff7448;--line:#d9ded4}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif}h1,h2,h3,p{margin:0}h1,h2,h3,.brand{font-family:'Space Grotesk',sans-serif;letter-spacing:-.055em}h1{font-size:clamp(2.8rem,6vw,5.6rem);line-height:.94;max-width:780px}h2{font-size:clamp(2rem,4vw,3.4rem);line-height:.98}h3{font-size:1.25rem;line-height:1.05}em{font-style:normal;color:var(--orange)}a{color:inherit;text-decoration:none}.shell{width:min(1120px,calc(100% - 40px));margin:auto}
+    header{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:0 max(20px,calc((100vw - 1120px)/2));background:rgba(244,241,233,.9);backdrop-filter:blur(12px);position:sticky;top:0;z-index:2}.brand{display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:700}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--lime);font-size:.74rem;letter-spacing:-.09em}.accent{color:var(--orange)}.back{font-size:.85rem;font-weight:700}.back:hover{color:var(--orange)}
+    main{padding:64px 0 90px}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.68rem;font-weight:700;color:var(--muted);margin-bottom:22px}.intro{max-width:700px;margin-bottom:42px}.intro p:not(.eyebrow){font-size:1.08rem;line-height:1.5;color:#506057;margin-top:22px}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,.78fr);gap:28px;align-items:start}.card{background:var(--paper);border:1px solid var(--line);padding:30px;box-shadow:8px 8px 0 rgba(24,35,31,.06)}.form-card{display:grid;gap:16px}.card-label{display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;letter-spacing:.12em;font-size:.66rem;font-weight:700;color:var(--muted);padding-bottom:5px;border-bottom:1px solid var(--line)}label{font-size:.83rem;font-weight:700}label span{color:var(--orange)}input,select{width:100%;border:1px solid #cfd7ce;border-radius:2px;background:#fff;padding:14px 13px;margin-top:7px;font:inherit;color:var(--ink);outline:none}input:focus,select:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,116,72,.12)}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.file{padding:11px 13px;font-size:.82rem;color:var(--muted)}.button{display:inline-flex;justify-content:space-between;align-items:center;border:0;border-radius:2px;padding:16px 18px;background:var(--ink);color:#fff;font:700 .87rem 'DM Sans',sans-serif;cursor:pointer;margin-top:6px}.button span{font-size:1.15rem;margin-left:30px}.note{font-size:.75rem;color:var(--muted);line-height:1.45}
+    .confirmation{margin-top:70px;padding-top:34px;border-top:1px solid var(--line)}.confirmation-head{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:25px}.demo{background:var(--lime);padding:8px 11px;color:var(--ink);font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;white-space:nowrap}.qr-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.qr-card{background:var(--paper);border:1px solid var(--line);padding:24px;display:grid;grid-template-columns:150px 1fr;gap:22px;align-items:center}.qr-card img{display:block;width:150px;height:150px;padding:8px;background:#fff;border:1px solid var(--line)}.qr-card p{color:var(--muted);font-size:.82rem;line-height:1.4;margin-top:9px}.url{display:block;word-break:break-all;color:var(--orange);font:500 .7rem ui-monospace,monospace;margin-top:14px}.qr-kicker{color:var(--orange);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.11em;margin-bottom:9px}.footer{padding:22px 0 40px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted);display:flex;justify-content:space-between;gap:20px}
+    @media(max-width:760px){header{height:70px}.back{font-size:.78rem}main{padding:42px 0 64px}.shell{width:min(100% - 28px,1120px)}.grid,.qr-grid{grid-template-columns:1fr}.card{padding:22px}.confirmation{margin-top:52px}.confirmation-head{align-items:start;flex-direction:column}.qr-card{grid-template-columns:120px 1fr;padding:17px;gap:15px}.qr-card img{width:120px;height:120px}.footer{flex-direction:column}}
+    @media(max-width:390px){.qr-card{grid-template-columns:1fr}.qr-card img{width:150px;height:150px}.two{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html" aria-label="motorWorking início"><span class="mark">mw</span><span>motor<span class="accent">Working</span></span></a>
+    <a class="back" href="index.html">← Voltar ao motorWorking</a>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">02 / faça parte</p>
+      <h1>Seu corre merece<br><em>ser encontrado.</em></h1>
+      <p>Cadastre seu serviço e saia daqui com dois jeitos simples de compartilhar seu perfil: convide passageiros ou mostre sua vitrine.</p>
+    </section>
+    <section class="grid" aria-label="Cadastro de motorista">
+      <form class="card form-card">
+        <div class="card-label"><span>cadastro rápido / 01</span><span>* obrigatório</span></div>
+        <label for="name">Seu nome <span>*</span><input id="name" name="name" required placeholder="Como a galera te conhece?"></label>
+        <label for="service">Serviço ou produto <span>*</span><select id="service" name="service" required><option>Táxi / corrida</option><option>Delivery</option><option>Mutirão / frete</option><option>Serviço ou produto</option></select></label>
+        <label for="whatsapp">WhatsApp <span>*</span><input id="whatsapp" name="whatsapp" type="tel" required placeholder="(11) 99999-9999"></label>
+        <div class="two"><label for="website">Seu site<input id="website" name="website" type="url" placeholder="https://..."></label><label for="sponsor">Padrinho<input id="sponsor" name="sponsor" placeholder="Nome do responsável"></label></div>
+        <label for="vehicle-photo">Foto do veículo<input class="file" id="vehicle-photo" name="vehicle-photo" type="file" accept="image/*"></label>
+        <button class="button" type="button">Criar meu perfil <span>→</span></button>
+        <p class="note">Mockup visual: o botão não envia dados. A confirmação abaixo representa o próximo passo do fluxo.</p>
+      </form>
+      <aside class="card"><p class="eyebrow">como funciona</p><h2>Um perfil.<br><em>Dois convites.</em></h2><p style="color:#506057;line-height:1.5;margin-top:20px;font-size:.95rem">Depois do cadastro, você pode imprimir ou compartilhar cada QR conforme a situação.</p><div style="margin-top:28px;border-top:1px solid var(--line);padding-top:18px;font-size:.82rem;line-height:1.5"><strong>QR 1</strong> chama passageiros para se cadastrar.<br><br><strong>QR 2</strong> abre a sua vitrine de serviços.</div></aside>
+    </section>
+    <section class="confirmation" aria-labelledby="confirmation-title">
+      <div class="confirmation-head"><div><p class="eyebrow">cadastro concluído / exemplo</p><h2 id="confirmation-title">Seu perfil está <em>pronto.</em></h2></div><span class="demo">prévia do próximo passo</span></div>
+      <div class="qr-grid">
+        <article class="qr-card"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Folaconecta.github.io%2Fmotorworking%2Fmock-passageiro.html%3Fpassageiro%3Dtrue%26motorista%3Djoao-da-silva" alt="QR code para convidar passageiro"><div><p class="qr-kicker">QR 1 · convite</p><h3>Convide passageiro</h3><p>Envie este código para quem quer receber seu serviço.</p><code class="url">?passageiro=true&amp;motorista=joao-da-silva</code></div></article>
+        <article class="qr-card"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Folaconecta.github.io%2Fmotorworking%2F%3Fvitrine%3Dtrue%26motorista%3Djoao-da-silva" alt="QR code para abrir vitrine"><div><p class="qr-kicker">QR 2 · vitrine</p><h3>Ver vitrine</h3><p>Mostre seu perfil completo e os serviços que você oferece.</p><code class="url">?vitrine=true&amp;motorista=joao-da-silva</code></div></article>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer"><span>motor<span class="accent">Working</span> / um projeto empresasEDUARDO</span><span>feito pra quem faz a cidade acontecer.</span></footer>
+</body>
+</html>
