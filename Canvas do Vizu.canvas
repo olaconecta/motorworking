@@ -1,0 +1,10 @@
+{
+	"nodes":[
+		{"id":"30dfe926b378b722","type":"file","file":"empresasEDUARDO/motorWorking/01‑mercado.md","x":-160,"y":0,"width":400,"height":400},
+		{"id":"6b5566d33b6f9656","type":"file","file":"empresasEDUARDO/motorWorking/02-ceo-startup.md","x":320,"y":0,"width":400,"height":400},
+		{"id":"8ae888b026feb299","type":"file","file":"empresasEDUARDO/motorWorking/03-marketing.md","x":800,"y":0,"width":400,"height":400},
+		{"id":"4bf04eb96592e6bb","type":"file","file":"empresasEDUARDO/motorWorking/04-mvp-tech.md","x":-160,"y":480,"width":400,"height":400},
+		{"id":"3615a5060d094a97","type":"file","file":"empresasEDUARDO/motorWorking/05-ux-workflow.md","x":320,"y":480,"width":400,"height":400}
+	],
+	"edges":[]
+}
