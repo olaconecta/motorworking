@@ -58,7 +58,7 @@ interface ListResponse&lt;T&gt; { data: T[]; meta: PageMeta; }</code></pre></div
   cnpj?: string;                      // CNPJ ou CPF, para comissões
   contato_email: string;              // RFC 5322
   contato_whatsapp: string;           // telefone internacional E.164
-  categoria: SERVICE_CATEGORY;
+  categoria?: string;
   descricao?: string;                 // breve descrição
   servico_descricao?: string;         // para "OUTROS", descrever o serviço específico
   plano: PLANO;
@@ -73,7 +73,7 @@ interface CreatePrestadorInput {
   nome: string;                       // máximo 100 caracteres
   contato_email: string;              // email válido
   contato_whatsapp: string;           // formato internacional E.164
-  categoria: SERVICE_CATEGORY;
+  categoria?: string;
   plano?: PLANO;                      // default "FREE"
   taxa_comissao_percentual?: number;  // default 10
   descricao?: string;                 // máximo 500 caracteres
@@ -83,7 +83,7 @@ interface UpdatePrestadorInput {
   nome?: string;
   contato_email?: string;
   contato_whatsapp?: string;
-  categoria?: SERVICE_CATEGORY;
+  categoria?: string;
   descricao?: string;
   taxa_comissao_percentual?: number;
   ativo?: boolean;
