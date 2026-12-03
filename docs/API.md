@@ -78,34 +78,6 @@ type PassengerOrigin = 'QR' | 'INDICADOR' | 'MARKETING';
 type ReferralStatus = 'CAPTURED' | 'CONTACTED' | 'CONVERTED' | 'REWARDED' | 'CANCELLED';
 type RewardType = 'PROVIDER_COMMISSION' | 'DRIVER_RECOGNITION' | 'PASSENGER_BONUS';
 type RewardStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED';
-type SERVICE_CATEGORY =
-  | "TRANSPORTE"      // táxi, aplicativo, fretes
-  | "ENTREGAS"         // motoboy, Correios, logística
-  | "SERVICOS_HOME"    // encanador, eletricista, pintor, marceneiro
-  | "SAUDE_BEMESTAR"   // massagista, personal, nutricionista
-  | "EDUCACAO_AULAS"   // reforço, idiomas, música, consultoria técnica
-  | "TECNOLOGIA"       // webdesigner, programador, designer gráfico
-  | "COMERCIO"         // mercadinho, vendas, produtos artesanais
-  | "EVENTOS"          // DJs, fotógrafos, Buffet, decoração
-  | "BELEZA"           // cabeleireiro, manicure, maquiador
-  | "ADMINISTRATIVO"   // contabilidade, advocacia, consultoria
-  | "PET_SHOP"         // banho e tosa, passeador, hospedagem
-  | "OUTROS";          // categoria livre (campo texto opcional)
-
-interface AuditFields { createdAt: ISODate; updatedAt: ISODate; deletedAt: ISODate | null; }
-interface AuditUserFields { createdBy: UUID | null; updatedBy: UUID | null; }
-interface Money { amountCents: number; currency: 'BRL'; }
-```
-
-## 3. Recursos e contratos TypeScript
-
-### 3.1 Padrinho
-
-`Padrinho` é o prestador, SaaS, empresa ou comércio que patrocina a indicação e possui a vitrine de serviços.
-
-```ts
-interface Padrinho extends AuditFields, AuditUserFields {
-  id: UUID;
   slug: string;             // [a-z0-9-], 3–80, único
   name: string;             // 2–120
   description: string | null; // <= 2.000
@@ -144,7 +116,7 @@ interface Motorista extends AuditFields, AuditUserFields {
   whatsapp: string;
   email: string | null;
   website: string | null;
-  category: SERVICE_CATEGORY;
+  category?: string;
   status: UserStatus;
   qrLinks: { passenger: string; showcase: string };
 }
@@ -156,7 +128,7 @@ interface CreateMotoristaInput {
   whatsapp: string;
   email?: string | null;
   website?: string | null;
-  category: SERVICE_CATEGORY;
+  category?: string;
 }
 interface UpdateMotoristaInput extends Partial<Omit<CreateMotoristaInput, 'padrinhoId'>> {
   padrinhoId?: UUID;
@@ -207,7 +179,7 @@ interface Servico extends AuditFields {
   padrinhoId: UUID;
   name: string;
   description: string | null;
-  category: SERVICE_CATEGORY;
+  category?: string;
   price: Money | null;
   whatsapp: string | null; // se diferente do padrinho
   imageUrl: string | null;
@@ -218,7 +190,7 @@ interface CreateServicoInput {
   padrinhoId: UUID;
   name: string;
   description?: string | null;
-  category: SERVICE_CATEGORY;
+  category?: string;
   price?: Money | null;
   whatsapp?: string | null;
   imageUrl?: string | null;
@@ -342,7 +314,6 @@ const uuid = z.string().uuid();
 const e164 = z.string().regex(/^\d{10,15}$/, 'Use telefone em formato E.164 sem +.');
 const url = z.string().url().refine(v => /^https?:\/\//.test(v), 'URL deve usar http ou https.');
 const name = z.string().trim().min(2).max(120);
-const category = z.enum(['TRANSPORTE', 'ENTREGAS', 'SERVICOS_HOME', 'SAUDE_BEMESTAR', 'EDUCACAO_AULAS', 'TECNOLOGIA', 'COMERCIO', 'EVENTOS', 'BELEZA', 'ADMINISTRATIVO', 'PET_SHOP', 'OUTROS']);
 const money = z.object({ amountCents: z.number().int().nonnegative().max(100_000_000), currency: z.literal('BRL') });
 
 export const createPadrinhoSchema = z.object({
@@ -430,7 +401,6 @@ Supabase Auth fornece `auth.users.id`. As tabelas de domínio usam UUID e RLS; `
 create type user_status as enum ('ACTIVE', 'INACTIVE');
 create type passenger_origin as enum ('QR', 'INDICADOR', 'MARKETING');
 create type referral_status as enum ('CAPTURED', 'CONTACTED', 'CONVERTED', 'REWARDED', 'CANCELLED');
-create type service_category as enum ('TRANSPORTE', 'ENTREGAS', 'SERVICOS_HOME', 'SAUDE_BEMESTAR', 'EDUCACAO_AULAS', 'TECNOLOGIA', 'COMERCIO', 'EVENTOS', 'BELEZA', 'ADMINISTRATIVO', 'PET_SHOP', 'OUTROS');
 create type reward_type as enum ('PROVIDER_COMMISSION', 'DRIVER_RECOGNITION', 'PASSENGER_BONUS');
 create type reward_status as enum ('PENDING', 'APPROVED', 'PAID', 'CANCELLED');
 
@@ -448,7 +418,7 @@ create table motoristas (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique, padrinho_id uuid not null references padrinhos(id),
   name text not null, vehicle_description text not null, vehicle_photo_url text,
-  whatsapp text not null, email text, website text, category service_category not null,
+  whatsapp text not null, email text, website text, category varchar(100),
   status user_status not null default 'ACTIVE',
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz,
   created_by uuid references auth.users(id), updated_by uuid references auth.users(id)
@@ -456,7 +426,7 @@ create table motoristas (
 
 create table servicos (
   id uuid primary key default gen_random_uuid(), padrinho_id uuid not null references padrinhos(id),
-  name text not null, description text, category service_category not null, price_amount_cents integer,
+  name text not null, description text, category varchar(100), price_amount_cents integer,
   price_currency char(3) not null default 'BRL', whatsapp text, image_url text,
   sort_order integer not null default 0, status user_status not null default 'ACTIVE',
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz,
