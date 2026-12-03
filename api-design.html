@@ -68,20 +68,6 @@ interface ListResponse&lt;T&gt; { data: T[]; meta: PageMeta; }</code></pre></div
   updatedAt: string;                  // ISO 8601
 }
 
-type SERVICE_CATEGORY =
-  | "TRANSPORTE"      // táxi, aplicativo, fretes
-  | "ENTREGAS"         // motoboy, Correios, logística
-  | "SERVICOS_HOME"    // encanador, eletricista, pintor, marceneiro
-  | "SAUDE_BEMESTAR"   // massagista, personal, nutricionista
-  | "EDUCACAO_AULAS"   // reforço, idiomas, música, consultoria técnica
-  | "TECNOLOGIA"       // webdesigner, programador, designer gráfico
-  | "COMERCIO"         // mercadinho, vendas, produtos artesanais
-  | "EVENTOS"          // DJs, fotógrafos, Buffet, decoração
-  | "BELEZA"           // cabeleireiro, manicure, maquiador
-  | "ADMINISTRATIVO"   // contabilidade, advocacia, consultoria
-  | "PET_SHOP"         // banho e tosa, passeador, hospedagem
-  | "OUTROS";          // categoria livre (campo texto opcional)
-type PLANO = "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
 
 interface CreatePrestadorInput {
   nome: string;                       // máximo 100 caracteres
