@@ -1,515 +1,614 @@
-# motorWorking — contrato oficial da API
+# motorWorking API
 
-**Versão:** 1.0 (contrato proposto)  
-**Base URL:** `https://api.motorworking.com.br/v1`  
-**Formato:** REST/JSON, UTF-8  
-**Status da implementação:** o repositório atual é um MVP estático que usa `localStorage`; as rotas abaixo são o contrato-alvo para o backend. Onde não há implementação, a decisão está marcada como **Suposição**.
+**Versão:** `1.0` · **Base URL:** `https://api.motorworking.app` (produção) · **Prefixo:** `/api`
 
-> Este arquivo é a fonte normativa do contrato. Os nomes dos campos, enums e limites abaixo preservam o briefing do motorWorking. A implementação pode adicionar campos de resposta, mas não deve renomear ou tornar obrigatórios campos existentes sem versionar a API.
+API REST do motorWorking, com Supabase/Postgres como persistência. A cadeia de atribuição é **padrinho → motorista → passageiro**. O frontend estático atual continua compatível com os campos legados `id`, `name`, `service`, `category`, `whatsapp`, `photo`, `website` e `sponsor`; a API usa `camelCase` e nomes explícitos.
 
-## Sumário
+> Este documento é o contrato de integração. IDs são UUID v4. Datas são ISO 8601 UTC. Valores monetários são inteiros em centavos (`amountCents`).
 
-1. [Visão e arquitetura](#1-visão-e-arquitetura)
-2. [Convenções HTTP](#2-convenções-http)
-3. [Contratos TypeScript](#3-contratos-typescript)
-4. [Autenticação e autorização](#4-autenticação-e-autorização)
-5. [Recursos e endpoints](#5-recursos-e-endpoints)
-6. [QR codes e atribuição](#6-qr-codes-e-atribuição)
-7. [Conversões e comissões](#7-conversões-e-comissões)
-8. [Validação, erros e idempotência](#8-validação-erros-e-idempotência)
-9. [Paginação, filtros e métricas](#9-paginação-filtros-e-métricas)
-10. [Implementação atual e lacunas](#10-implementação-atual-e-lacunas)
-11. [Fluxos executáveis](#11-fluxos-executáveis)
+## 1. Convenções HTTP
 
-## 1. Visão e arquitetura
+- `Content-Type: application/json` em requests com corpo.
+- `Authorization: Bearer <supabase-access-token>` nas operações administrativas. Links públicos de QR podem usar endpoints públicos limitados, sem token.
+- `Accept: application/json`.
+- `X-Request-Id` é aceito pelo servidor e devolvido na resposta; se ausente, o servidor gera um UUID.
+- Respostas de sucesso têm o resource no corpo ou o envelope indicado abaixo.
+- Campos desconhecidos são rejeitados (`strict`), não ignorados.
+- Soft delete: resources não são apagados fisicamente. Um `DELETE` repetido retorna `204`.
 
-A rede tem três papéis e uma cadeia de atribuição:
+### Paginação e listas
 
-```text
-PRESTADOR/PADRINHO ── indica ──> MOTORISTA ── indica ──> PASSAGEIRO
-       │                              │                    │
-       ├─ cadastra serviços            ├─ recebe QR1/QR2     └─ pode converter em lead/venda
-       ├─ define taxa de comissão       └─ origina a indicação
-       └─ acompanha métricas
-```
+Toda operação `GET` de coleção aceita `page` e `pageSize`:
 
-- **Prestador/Padrinho:** empresa ou profissional dono da vitrine. `padrinho_id` referencia `prestadores.id`.
-- **Motorista:** pessoa que divulga a vitrine no carro e faz a indicação. Cada motorista tem um `padrinho_id` obrigatório.
-- **Passageiro:** lead captado por QR, indicação presencial, marketing ou indicação direta do padrinho.
-- **Indicação:** registro auditável que liga passageiro, motorista, padrinho, origem, conversão e comissão.
-
-### Origens permitidas
-
-| Origem | Quando usar | Atribuição esperada |
-|---|---|---|
-| `QR_MOTORISTA` | passageiro escaneou o QR1 do carro | motorista e padrinho vêm do token QR assinado |
-| `MOTORISTA_INDICOU` | motorista indicou presencialmente | `motorista_id` e `padrinho_id` são obrigatórios |
-| `MARKETING` | tráfego pago ou orgânico sem indicação pessoal | motorista/padrinho podem ser nulos no contrato de captação; se houver campanha atribuída, o backend registra a campanha |
-| `PADRINHO_INDICOU` | padrinho indicou diretamente | `padrinho_id` é obrigatório; `motorista_id` pode ser nulo |
-
-**Regra de atribuição:** a origem é imutável após a criação. Para `QR_MOTORISTA`, o cliente não escolhe livremente IDs: o backend valida o token e deriva o par motorista/padrinho. O vínculo vigente no momento da captura é o vínculo usado para a indicação.
-
-## 2. Convenções HTTP
-
-- `Content-Type: application/json` em requisições com corpo; `Accept: application/json`.
-- IDs são UUID v4. Datas são ISO 8601 com timezone, preferencialmente UTC (`2026-12-02T22:03:00Z`).
-- Os nomes de campos do contrato são normativos e podem combinar `snake_case` (por exemplo, `padrinho_id`) com `camelCase` nos timestamps (`createdAt`, `updatedAt`, `paidAt`), conforme os contratos abaixo. **Suposição de serialização:** manter exatamente esses nomes na API; se a implementação usar `created_at` no banco, o adaptador converte apenas na borda.
-- Valores monetários são inteiros em centavos de BRL (`comissao_valor`, `preco_minimo`, `preco_maximo`); não usar ponto flutuante para dinheiro.
-- `X-Request-Id` pode ser enviado; o servidor o devolve. Se ausente, gera UUID.
-- `DELETE` é soft delete e idempotente: retorna `204` também quando o recurso já estiver inativo.
-- Operações administrativas exigem autenticação Bearer. Captura pública via QR usa token/IP.
-
-### Resposta de coleção
-
-```typescript
+```ts
+interface PageQuery {
+  page?: number;       // inteiro >= 1; default 1
+  pageSize?: number;   // inteiro entre 1 e 100; default 20
+  sortBy?: string;     // somente campos allowlisted pelo endpoint
+  sortOrder?: 'ASC' | 'DESC'; // default DESC
+}
 interface PageMeta {
-  page: number; pageSize: number; total: number; totalPages: number; hasNext: boolean;
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
 }
 interface ListResponse<T> { data: T[]; meta: PageMeta; }
 ```
 
-`page` começa em 1; `pageSize` padrão 20 e máximo 100; `total` é o total após filtros.
+A paginação usa `page`/`pageSize` (não offset exposto). `total` é o total filtrado antes da página.
 
-## 3. Contratos TypeScript
+### Erros
 
-### 3.1 Prestador
+Todos os status de erro usam exatamente este formato, inclusive autenticação, validação e 404:
 
-```typescript
-interface Prestador {
-  id: string;                         // UUID v4
-  nome: string;                       // razão social / nome fantasia
-  cnpj?: string;                      // CNPJ ou CPF, para comissões
-  contato_email: string;              // RFC 5322
-  contato_whatsapp: string;           // telefone internacional E.164
-  categoria: SERVICE_CATEGORY;
-  descricao?: string;                 // breve descrição
-  plano: PLANO;
-  taxa_comissao_percentual: number;  // 0..100, definida pelo padrinho
-  ativo: boolean;
-  createdAt: string;                  // ISO 8601
-  updatedAt: string;                  // ISO 8601
+```ts
+interface ApiError<TDetails = unknown> {
+  error: {
+    code: string;       // estável, UPPER_SNAKE_CASE
+    message: string;    // humano, em português
+    details?: TDetails;
+    requestId?: string;
+  };
 }
-
-type SERVICE_CATEGORY = "TAXI" | "DELIVERY" | "SAUDE" | "EDUCACAO" | "OUTRO";
-type PLANO = "FREE" | "STARTER" | "PRO" | "ENTERPRISE";
-
-interface CreatePrestadorInput {
-  nome: string;                       // máximo 100 caracteres
-  contato_email: string;              // email válido
-  contato_whatsapp: string;           // formato internacional E.164
-  categoria: SERVICE_CATEGORY;
-  plano?: PLANO;                      // default "FREE"
-  taxa_comissao_percentual?: number;  // default 10
-  descricao?: string;                 // máximo 500 caracteres
-}
-
-interface UpdatePrestadorInput {
-  nome?: string;
-  contato_email?: string;
-  contato_whatsapp?: string;
-  categoria?: SERVICE_CATEGORY;
-  descricao?: string;
-  taxa_comissao_percentual?: number;
-  ativo?: boolean;
-}
+interface ValidationIssue { path: string; message: string; code: string; }
+// Exemplo: { error: { code: 'VALIDATION_ERROR', message: 'Revise os campos enviados.', details: { issues: [...] } } }
 ```
 
-`id`, `cnpj`, plano, taxa e timestamps são de resposta. CNPJ/CPF, quando informado, é único entre prestadores ativos.
+| Status | Códigos usuais | Quando |
+|---:|---|---|
+| 400 | `INVALID_JSON`, `INVALID_QUERY`, `VALIDATION_ERROR` | corpo/query malformado |
+| 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED` | token ausente/inválido |
+| 403 | `FORBIDDEN` | usuário sem permissão |
+| 404 | `NOT_FOUND` | resource inexistente ou soft-deleted |
+| 409 | `DUPLICATE_RESOURCE`, `INVALID_STATE` | conflito de unicidade/estado |
+| 422 | `BUSINESS_RULE_VIOLATION` | regra de negócio não atendida |
+| 429 | `RATE_LIMITED` | limite excedido; enviar `Retry-After` |
+| 500 | `INTERNAL_ERROR` | erro inesperado; nunca expor SQL/stack |
+
+## 2. Tipos compartilhados
+
+```ts
+type UUID = string; // formato /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+type ISODate = string; // date-time UTC
+
+type UserStatus = 'ACTIVE' | 'INACTIVE';
+type PassengerOrigin = 'QR' | 'INDICADOR' | 'MARKETING';
+type ReferralStatus = 'CAPTURED' | 'CONTACTED' | 'CONVERTED' | 'REWARDED' | 'CANCELLED';
+type RewardType = 'PROVIDER_COMMISSION' | 'DRIVER_RECOGNITION' | 'PASSENGER_BONUS';
+type RewardStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED';
+type SERVICE_CATEGORY =
+  | "TRANSPORTE"      // táxi, aplicativo, fretes
+  | "ENTREGAS"         // motoboy, Correios, logística
+  | "SERVICOS_HOME"    // encanador, eletricista, pintor, marceneiro
+  | "SAUDE_BEMESTAR"   // massagista, personal, nutricionista
+  | "EDUCACAO_AULAS"   // reforço, idiomas, música, consultoria técnica
+  | "TECNOLOGIA"       // webdesigner, programador, designer gráfico
+  | "COMERCIO"         // mercadinho, vendas, produtos artesanais
+  | "EVENTOS"          // DJs, fotógrafos, Buffet, decoração
+  | "BELEZA"           // cabeleireiro, manicure, maquiador
+  | "ADMINISTRATIVO"   // contabilidade, advocacia, consultoria
+  | "PET_SHOP"         // banho e tosa, passeador, hospedagem
+  | "OUTROS";          // categoria livre (campo texto opcional)
+
+interface AuditFields { createdAt: ISODate; updatedAt: ISODate; deletedAt: ISODate | null; }
+interface AuditUserFields { createdBy: UUID | null; updatedBy: UUID | null; }
+interface Money { amountCents: number; currency: 'BRL'; }
+```
+
+## 3. Recursos e contratos TypeScript
+
+### 3.1 Padrinho
+
+`Padrinho` é o prestador, SaaS, empresa ou comércio que patrocina a indicação e possui a vitrine de serviços.
+
+```ts
+interface Padrinho extends AuditFields, AuditUserFields {
+  id: UUID;
+  slug: string;             // [a-z0-9-], 3–80, único
+  name: string;             // 2–120
+  description: string | null; // <= 2.000
+  servico_descricao?: string; // para "OUTROS", descrever o serviço específico
+  whatsapp: string;         // E.164, ex. 5511999999999
+  email: string | null;
+  website: string | null;  // URL https/http
+  logoUrl: string | null;  // URL https
+  status: UserStatus;
+}
+interface CreatePadrinhoInput {
+  name: string;
+  description?: string | null;
+  servico_descricao?: string; // para "OUTROS", descrever o serviço específico
+  whatsapp: string;
+  email?: string | null;
+  website?: string | null;
+  logoUrl?: string | null;
+  status?: UserStatus;
+}
+interface UpdatePadrinhoInput extends Partial<CreatePadrinhoInput> {}
+```
 
 ### 3.2 Motorista
 
-```typescript
-interface Motorista {
-  id: string;                    // UUID v4
-  nome: string;                  // nome completo
-  cpf?: string;                  // identificação/comissão
-  contato_whatsapp: string;      // telefone internacional E.164
-  veiculo_marca: string;
-  veiculo_modelo: string;
-  veiculo_ano?: number;
-  veiculo_cor?: string;
-  cidade: string;                // cidade de atuação
-  estado: string;                // sigla UF, por exemplo "SP"
-  padrinho_id: string;           // FK -> prestadores.id, OBRIGATÓRIO
-  status: DRIVER_STATUS;
-  qr1_url: string;               // QR1: cadastro do passageiro
-  qr2_url: string;               // QR2: vitrine
-  foto_url?: string;
-  createdAt: string;
-  updatedAt: string;
+O `padrinhoId` é obrigatório. Um motorista pode ter apenas um vínculo ativo no MVP; trocar o padrinho exige `PUT` e cria evento de auditoria.
+
+```ts
+interface Motorista extends AuditFields, AuditUserFields {
+  id: UUID;
+  slug: string;                // compatível com ?slug= do frontend
+  name: string;
+  padrinhoId: UUID;
+  vehicleDescription: string;  // ex. "Onix branco · ABC-1234"
+  vehiclePhotoUrl: string | null;
+  whatsapp: string;
+  email: string | null;
+  website: string | null;
+  category: SERVICE_CATEGORY;
+  status: UserStatus;
+  qrLinks: { passenger: string; showcase: string };
 }
-
-type DRIVER_STATUS = "ATIVO" | "BLOQUEADO" | "CANCELADO";
-
 interface CreateMotoristaInput {
-  nome: string;                  // mínimo 3, máximo 100
-  contato_whatsapp: string;      // formato E.164
-  veiculo_marca: string;
-  veiculo_modelo: string;
-  cidade: string;                // mínimo 2 caracteres
-  estado: string;                // exatamente 2 letras e compatível com cidade
-  padrinho_id: string;           // UUID de prestador existente
-  foto_url?: string;
+  name: string;
+  padrinhoId: UUID;
+  vehicleDescription: string;
+  vehiclePhotoUrl?: string | null;
+  whatsapp: string;
+  email?: string | null;
+  website?: string | null;
+  category: SERVICE_CATEGORY;
 }
-
-interface UpdateMotoristaInput {
-  nome?: string;
-  contato_whatsapp?: string;
-  veiculo_marca?: string;
-  veiculo_modelo?: string;
-  veiculo_ano?: number;
-  veiculo_cor?: string;
-  cidade?: string;
-  estado?: string;
-  padrinho_id?: string;          // mudança auditada de padrinho
-  status?: DRIVER_STATUS;
+interface UpdateMotoristaInput extends Partial<Omit<CreateMotoristaInput, 'padrinhoId'>> {
+  padrinhoId?: UUID;
+  status?: UserStatus;
 }
 ```
 
-`padrinho_id` é obrigatório na criação e nunca pode apontar para prestador inexistente/inativo. Estado deve ser uma UF brasileira válida; a combinação `cidade` + `estado` deve ser confirmada pelo catálogo geográfico adotado pelo backend (**Suposição: IBGE ou catálogo equivalente**).
+**Compatibilidade com o mockup:** `name`, `vehicleDescription`, `whatsapp`, `vehiclePhotoUrl`, `category` correspondem respectivamente ao `name`, `vehicle`, `whatsapp`, `photo`, `service/category` usados por `mock-motorista.html` e `app.js`. A API deve fornecer um adapter de leitura para `photo` e `service` quando o frontend legado ainda não tiver sido migrado.
 
 ### 3.3 Passageiro
 
-```typescript
-interface Passageiro {
-  id: string;
-  nome: string;
+O cadastro pode vir de QR, de outro indicador ou de uma campanha de marketing. `padrinhoId` e `motoristaId` ficam preenchidos para `QR` e `INDICADOR`; em `MARKETING`, podem ser nulos.
+
+```ts
+interface Passageiro extends AuditFields {
+  id: UUID;
+  name: string;
   whatsapp: string;
-  origem: ORIGEM_PASSAGEIRO;
-  motorista_id: string;          // FK -> motoristas.id (quem indicou)
-  padrinho_id: string;           // FK -> prestadores.id (serviço indicado)
-  convertido: boolean;
-  convertidoEm?: string;
-  nota_interna?: string;
-  createdAt: string;
-  updatedAt: string;
+  email: string | null;
+  origin: PassengerOrigin;
+  padrinhoId: UUID | null;
+  motoristaId: UUID | null;
+  referralId: UUID | null;
+  serviceId: UUID | null;
+  consentAt: ISODate;
+  status: UserStatus;
 }
-
-type ORIGEM_PASSAGEIRO =
-  | "QR_MOTORISTA"
-  | "MOTORISTA_INDICOU"
-  | "MARKETING"
-  | "PADRINHO_INDICOU";
-
 interface CreatePassageiroInput {
-  nome: string;              // mínimo 2, máximo 100
-  whatsapp: string;          // formato internacional E.164
-  origem: ORIGEM_PASSAGEIRO;
-  motorista_id: string;      // vem do token/indicação
-  padrinho_id: string;       // vem do token/indicação
+  name: string;
+  whatsapp: string;
+  email?: string | null;
+  origin: PassengerOrigin;
+  motoristaId?: UUID;
+  padrinhoId?: UUID;
+  serviceId?: UUID | null;
+  referralToken?: string; // token assinado presente no QR; preferido a IDs soltos
+  consent: { marketing: boolean; at: ISODate };
 }
 ```
 
-O briefing torna os dois IDs obrigatórios no input. Para `MARKETING` ou `PADRINHO_INDICOU`, em que não exista motorista, a lacuna é resolvida por **Suposição de contrato**: enviar `motorista_id: null` seria uma extensão futura incompatível com a interface acima; até a versão 1, a implementação deve usar um motorista técnico/campanha ou rejeitar a captura sem vínculo com `422 BUSINESS_RULE_VIOLATION`. Não inventar um campo alternativo silenciosamente.
+Regra de borda: para `origin: 'QR'`, `referralToken` é obrigatório e IDs enviados pelo cliente são conferidos contra o token; não aceitar um `padrinhoId` arbitrário. Para `INDICADOR`, `motoristaId` e `padrinhoId` são obrigatórios. Para `MARKETING`, `campaign` é obrigatório via query ou body interno.
 
-### 3.4 Serviço e indicação
+### 3.4 Serviço
 
-```typescript
-interface Servico {
-  id: string;
-  padrinho_id: string;
-  nome: string;
-  descricao?: string;
-  preco_minimo?: number;     // centavos BRL
-  preco_maximo?: number;     // centavos BRL
-  disponivel: boolean;
-  destaque?: boolean;
-  createdAt: string;
-  updatedAt: string;
+```ts
+interface Servico extends AuditFields {
+  id: UUID;
+  padrinhoId: UUID;
+  name: string;
+  description: string | null;
+  category: SERVICE_CATEGORY;
+  price: Money | null;
+  whatsapp: string | null; // se diferente do padrinho
+  imageUrl: string | null;
+  sortOrder: number;
+  status: UserStatus;
 }
-
 interface CreateServicoInput {
-  padrinho_id: string;
-  nome: string;               // mínimo 2, máximo 100
-  descricao?: string;         // máximo 500
-  preco_minimo?: number;      // >= 0
-  preco_maximo?: number;      // >= preco_minimo
-  disponivel?: boolean;       // default true
+  padrinhoId: UUID;
+  name: string;
+  description?: string | null;
+  category: SERVICE_CATEGORY;
+  price?: Money | null;
+  whatsapp?: string | null;
+  imageUrl?: string | null;
+  sortOrder?: number;
 }
+interface UpdateServicoInput extends Partial<Omit<CreateServicoInput, 'padrinhoId'>> {}
+```
 
-interface Indicacao {
-  id: string;
-  passageiro_id: string;
-  motorista_id: string;
-  padrinho_id: string;
-  origem: ORIGEM_PASSAGEIRO;
-  convertida: boolean;
-  comissao_valor?: number;    // centavos BRL
-  comissao_data?: string;     // ISO 8601
-  nota?: string;
-  createdAt: string;
+### 3.5 Indicação e recompensas
+
+Uma indicação é criada na captura do passageiro; conversão e recompensas são transições controladas no backend.
+
+```ts
+interface Indicacao extends AuditFields {
+  id: UUID;
+  token: string;                 // opaco; nunca expor dados pessoais
+  origin: PassengerOrigin;
+  padrinhoId: UUID;
+  motoristaId: UUID | null;
+  passageiroId: UUID | null;
+  serviceId: UUID | null;
+  status: ReferralStatus;
+  capturedAt: ISODate;
+  convertedAt: ISODate | null;
+  metadata: Record<string, string>;
+  rewards: Recompensa[];
+}
+interface CreateIndicacaoInput {
+  origin: PassengerOrigin;
+  padrinhoId: UUID;
+  motoristaId?: UUID;
+  serviceId?: UUID | null;
+  passageiroId?: UUID | null;
+  referralToken?: string;
+  metadata?: Record<string, string>;
+}
+interface UpdateIndicacaoStatusInput {
+  status: 'CONTACTED' | 'CONVERTED' | 'CANCELLED';
+  note?: string;
+}
+interface Recompensa extends AuditFields {
+  id: UUID;
+  indicacaoId: UUID;
+  beneficiaryType: 'PADRINHO' | 'MOTORISTA' | 'PASSAGEIRO';
+  beneficiaryId: UUID;
+  type: RewardType;
+  amount: Money | null;
+  status: RewardStatus;
+  paidAt: ISODate | null;
 }
 ```
 
-## 4. Autenticação e autorização
+## 4. Endpoints REST
 
-**Suposição:** o backend usa JWT emitido pelo login OTP de WhatsApp. A API não recebe nem armazena senha.
+Todos os `GET` de coleção abaixo aceitam `page`, `pageSize`, `sortBy` e `sortOrder`. Todos os `POST` retornam `201` com o resource criado. Todos os `DELETE` são idempotentes e retornam `204` mesmo se o resource já estiver deletado ou ausente (não revelar existência).
+
+### 4.1 `/api/padrinhos`
+
+| Verbo e path | Query/body | Sucesso | Erros principais |
+|---|---|---:|---|
+| `GET /api/padrinhos` | `status`, `search`, paginação | `200 ListResponse<Padrinho>` | 400, 401 |
+| `POST /api/padrinhos` | `CreatePadrinhoInput` | `201 Padrinho` | 400, 401, 409 |
+| `GET /api/padrinhos/:padrinhoId` | — | `200 Padrinho` | 401, 404 |
+| `PATCH /api/padrinhos/:padrinhoId` | `UpdatePadrinhoInput` | `200 Padrinho` | 400, 401, 404, 409 |
+| `DELETE /api/padrinhos/:padrinhoId` | — | `204` | 401, 403 |
+
+`GET /api/padrinhos/:padrinhoId` pode receber `?include=servicos` para retornar `Padrinho & { servicos: Servico[] }`; a lista de serviços ainda respeita `page`/`pageSize` quando chamada pelo endpoint próprio.
+
+### 4.2 `/api/motoristas`
+
+| Verbo e path | Query/body | Sucesso | Erros principais |
+|---|---|---:|---|
+| `GET /api/motoristas` | `padrinhoId`, `category`, `status`, `search`, paginação | `200 ListResponse<Motorista>` | 400, 401 |
+| `POST /api/motoristas` | `CreateMotoristaInput` | `201 Motorista` | 400, 401, 404, 409 |
+| `GET /api/motoristas/:motoristaId` | `include=qrLinks` opcional | `200 Motorista` | 401, 404 |
+| `PATCH /api/motoristas/:motoristaId` | `UpdateMotoristaInput` | `200 Motorista` | 400, 401, 404, 409 |
+| `DELETE /api/motoristas/:motoristaId` | — | `204` | 401, 403 |
+| `POST /api/motoristas/:motoristaId/qr-links` | `{}` (regenera token) | `201 { passenger, showcase }` | 401, 404, 422 |
+
+### 4.3 `/api/passageiros`
+
+| Verbo e path | Query/body | Sucesso | Erros principais |
+|---|---|---:|---|
+| `GET /api/passageiros` | `origin`, `motoristaId`, `padrinhoId`, `status`, paginação | `200 ListResponse<Passageiro>` | 400, 401 |
+| `POST /api/passageiros` | `CreatePassageiroInput` | `201 Passageiro` | 400, 404, 409, 422 |
+| `GET /api/passageiros/:passageiroId` | — | `200 Passageiro` | 401, 404 |
+| `PATCH /api/passageiros/:passageiroId` | campos de contato/status | `200 Passageiro` | 400, 401, 404 |
+| `DELETE /api/passageiros/:passageiroId` | — | `204` | 401, 403 |
+
+O `POST` é público somente para cadastro via QR e é limitado por IP/token. Para evitar duplicatas, WhatsApp normalizado + `padrinhoId` ativo gera `409 DUPLICATE_RESOURCE` ou, se a política de produto preferir, resposta idempotente com o registro existente usando `Idempotency-Key`.
+
+### 4.4 `/api/servicos`
+
+| Verbo e path | Query/body | Sucesso | Erros principais |
+|---|---|---:|---|
+| `GET /api/servicos` | `padrinhoId` obrigatório, `category`, `status`, paginação | `200 ListResponse<Servico>` | 400, 401 |
+| `POST /api/servicos` | `CreateServicoInput` | `201 Servico` | 400, 401, 404, 409 |
+| `GET /api/servicos/:servicoId` | — | `200 Servico` | 401, 404 |
+| `PATCH /api/servicos/:servicoId` | `UpdateServicoInput` | `200 Servico` | 400, 401, 404 |
+| `DELETE /api/servicos/:servicoId` | — | `204` | 401, 403 |
+
+### 4.5 `/api/indicacoes`
+
+| Verbo e path | Query/body | Sucesso | Erros principais |
+|---|---|---:|---|
+| `GET /api/indicacoes` | `status`, `origin`, `padrinhoId`, `motoristaId`, `from`, `to`, paginação | `200 ListResponse<Indicacao>` | 400, 401 |
+| `POST /api/indicacoes` | `CreateIndicacaoInput` | `201 Indicacao` | 400, 401, 404, 409, 422 |
+| `GET /api/indicacoes/:indicacaoId` | — | `200 Indicacao` | 401, 404 |
+| `PATCH /api/indicacoes/:indicacaoId/status` | `UpdateIndicacaoStatusInput` | `200 Indicacao` | 400, 401, 404, 409, 422 |
+| `GET /api/indicacoes/:indicacaoId/recompensas` | paginação | `200 ListResponse<Recompensa>` | 400, 401, 404 |
+
+Transições válidas: `CAPTURED → CONTACTED → CONVERTED → REWARDED`; `CAPTURED`/`CONTACTED` podem ir para `CANCELLED`. Somente o backend cria `Recompensa`; a transição para `REWARDED` é transacional e idempotente.
+
+## 5. Validação nas bordas
+
+A implementação recomendada é Zod (ou equivalente) no handler, antes do Supabase. O schema deve ser compartilhado entre API e testes; nunca confiar em validação somente no banco.
+
+```ts
+import { z } from 'zod';
+const uuid = z.string().uuid();
+const e164 = z.string().regex(/^\d{10,15}$/, 'Use telefone em formato E.164 sem +.');
+const url = z.string().url().refine(v => /^https?:\/\//.test(v), 'URL deve usar http ou https.');
+const name = z.string().trim().min(2).max(120);
+const category = z.enum(['TRANSPORTE', 'ENTREGAS', 'SERVICOS_HOME', 'SAUDE_BEMESTAR', 'EDUCACAO_AULAS', 'TECNOLOGIA', 'COMERCIO', 'EVENTOS', 'BELEZA', 'ADMINISTRATIVO', 'PET_SHOP', 'OUTROS']);
+const money = z.object({ amountCents: z.number().int().nonnegative().max(100_000_000), currency: z.literal('BRL') });
+
+export const createPadrinhoSchema = z.object({
+  name, description: z.string().trim().max(2000).nullable().optional(), whatsapp: e164,
+  email: z.string().email().max(254).nullable().optional(), website: url.nullable().optional(), logoUrl: url.nullable().optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
+}).strict();
+
+export const createMotoristaSchema = z.object({
+  name, padrinhoId: uuid, vehicleDescription: z.string().trim().min(2).max(160),
+  vehiclePhotoUrl: url.nullable().optional(), whatsapp: e164,
+  email: z.string().email().max(254).nullable().optional(), website: url.nullable().optional(), category,
+}).strict();
+
+export const createPassageiroSchema = z.object({
+  name, whatsapp: e164, email: z.string().email().max(254).nullable().optional(),
+  origin: z.enum(['QR', 'INDICADOR', 'MARKETING']), motoristaId: uuid.optional(), padrinhoId: uuid.optional(),
+  serviceId: uuid.nullable().optional(), referralToken: z.string().regex(/^[A-Za-z0-9_-]{32,256}$/).optional(),
+  consent: z.object({ marketing: z.boolean(), at: z.string().datetime({ offset: true }) }),
+}).strict();
+
+export const createServicoSchema = z.object({
+  padrinhoId: uuid, name, description: z.string().trim().max(2000).nullable().optional(), category,
+  price: money.nullable().optional(), whatsapp: e164.nullable().optional(), imageUrl: url.nullable().optional(),
+  sortOrder: z.number().int().min(0).max(10_000).default(0),
+}).strict();
+
+export const createIndicacaoSchema = z.object({
+  origin: z.enum(['QR', 'INDICADOR', 'MARKETING']), padrinhoId: uuid, motoristaId: uuid.optional(),
+  serviceId: uuid.nullable().optional(), passageiroId: uuid.nullable().optional(),
+  referralToken: z.string().regex(/^[A-Za-z0-9_-]{32,256}$/).optional(),
+  metadata: z.record(z.string().max(200)).optional(),
+}).strict();
+```
+
+Além do schema: normalizar WhatsApp antes de validar unicidade; conferir que cada FK existe, está ativo e pertence à mesma cadeia; limitar `pageSize <= 100`, `search <= 120` e `metadata` a 20 chaves; rejeitar datas futuras em `from`/`to`; aplicar rate limit em QR/passageiro; registrar consentimento e `requestId` sem logar telefone/e-mail em texto puro.
+
+## 6. Padrão de QR Code e atribuição
+
+### QR 1 — cadastro de passageiro
+
+URL pública, curta e estável:
 
 ```text
-POST /v1/auth/send-code  { "whatsapp": "+5511999999999" }
-POST /v1/auth/verify     { "whatsapp": "+5511999999999", "code": "123456" }
-POST /v1/auth/login      alias de send-code/verify conforme implementação
+https://motorworking.app/cadastro-passageiro?t=<referralToken>&origem=qr
 ```
 
-- Prestador administra o próprio perfil, serviços, motoristas vinculados e métricas.
-- Motorista consulta a própria indicação e QR; não altera comissão nem atribuição histórica.
-- Passageiro pode enviar cadastro público pelo QR; leitura de dados administrativos exige token.
-- `403 FORBIDDEN` quando o JWT é válido, mas o recurso não pertence ao usuário.
-- JWT, OTP e credenciais nunca aparecem em logs ou exemplos reais.
+O `referralToken` é um token opaco assinado/aleatório, com pelo menos 128 bits, persistido em `qr_links.token_hash` (somente hash no banco). O payload lógico associado ao token contém `motoristaId`, `padrinhoId`, versão e expiração; não colocar nome, telefone ou e-mail no QR. `origem=qr` é o valor de URL em minúsculas por compatibilidade, convertido para `QR` na API.
 
-## 5. Recursos e endpoints
+Forma legada aceita durante migração (não gerar novos links assim):
 
-Todas as rotas abaixo têm prefixo `/v1`. Os nomes dos parâmetros seguem os contratos (`padrinho_id`, `motorista_id` etc.).
-
-### 5.1 Prestadores
-
-| Método e rota | Corpo/query | Sucesso |
-|---|---|---|
-| `GET /prestadores` | `page`, `pageSize`, `categoria`, `ativo`, `search` | `200 ListResponse<Prestador>` |
-| `POST /prestadores` | `CreatePrestadorInput` | `201 Prestador` |
-| `GET /prestadores/:id` | — | `200 Prestador` |
-| `PATCH /prestadores/:id` | `UpdatePrestadorInput` | `200 Prestador` |
-| `DELETE /prestadores/:id` | — | `204` (soft delete) |
-| `GET /prestadores/:id/metricas` | período e filtros de métrica | `200 MetricasResponse` |
-
-`POST`, `PATCH` e `DELETE` são administrativos. `categoria`, `ativo` e `search` são filtros; `search` procura nome/CNPJ.
-
-### 5.2 Motoristas
-
-| Método e rota | Corpo/query | Sucesso |
-|---|---|---|
-| `GET /motoristas` | `page`, `pageSize`, `padrinho_id`, `cidade`, `estado`, `status`, `search` | `200 ListResponse<Motorista>` |
-| `POST /motoristas` | `CreateMotoristaInput` | `201 Motorista` |
-| `GET /motoristas/:id` | — | `200 Motorista` |
-| `PATCH /motoristas/:id` | `UpdateMotoristaInput` | `200 Motorista` |
-| `DELETE /motoristas/:id` | — | `204` |
-| `GET /motoristas/:id/qr-codes` | — | `200 { qr1_url, qr2_url }` |
-| `POST /motoristas/:id/qr-codes/rotate` | `{}` | `201 { qr1_url, qr2_url }` |
-| `GET /motoristas/:id/metricas` | período | `200 MetricasResponse` |
-
-Rotacionar QR revoga o token anterior; históricos já capturados não mudam de atribuição.
-
-### 5.3 Passageiros
-
-| Método e rota | Corpo/query | Sucesso |
-|---|---|---|
-| `GET /passageiros` | `page`, `pageSize`, `motorista_id`, `padrinho_id`, `origem`, `convertido`, `dataDesde`, `dataAte` | `200 ListResponse<Passageiro>` |
-| `POST /passageiros` | `CreatePassageiroInput` + token QR quando aplicável | `201 Passageiro` |
-| `GET /passageiros/:id` | — | `200 Passageiro` |
-| `PATCH /passageiros/:id` | `nome`, `whatsapp`, `nota_interna`, `convertido` | `200 Passageiro` |
-| `DELETE /passageiros/:id` | — | `204` |
-
-O `POST` público é rate-limited e gera também uma `Indicacao` auditável. `convertido` não deve ser alterado diretamente por cliente público.
-
-### 5.4 Vitrine e serviços
-
-| Método e rota | Corpo/query | Sucesso |
-|---|---|---|
-| `GET /servicos` | `padrinho_id` obrigatório; `disponivel`, `destaque`, paginação | `200 ListResponse<Servico>` |
-| `POST /servicos` | `CreateServicoInput` | `201 Servico` |
-| `GET /servicos/:id` | — | `200 Servico` |
-| `PATCH /servicos/:id` | campos de `Servico` | `200 Servico` |
-| `DELETE /servicos/:id` | — | `204` |
-| `GET /vitrines/:padrinho_id` | `motorista_id` opcional | `200 { prestador, servicos }` |
-
-A vitrine pública só expõe prestador ativo e serviços `disponivel=true`; alterações exigem autorização do padrinho.
-
-### 5.5 Indicações, conversões e comissões
-
-| Método e rota | Corpo/query | Sucesso |
-|---|---|---|
-| `GET /indicacoes` | `page`, `pageSize`, `padrinho_id`, `motorista_id`, `origem`, `convertida`, `dataDesde`, `dataAte` | `200 ListResponse<Indicacao>` |
-| `POST /indicacoes` | `{ passageiro_id, motorista_id, padrinho_id, origem, nota? }` | `201 Indicacao` |
-| `GET /indicacoes/:id` | — | `200 Indicacao` |
-| `POST /indicacoes/:id/conversao` | `{ valor_venda_centavos, nota? }` | `200 Indicacao` |
-| `GET /indicacoes/:id/comissao` | — | `200 Comissao` |
-| `GET /comissoes` | `padrinho_id`, `motorista_id`, `status`, período, paginação | `200 ListResponse<Comissao>` |
-
-**Suposição:** a resposta de comissão usa o formato abaixo; o valor nunca vem do cliente:
-
-```typescript
-interface Comissao {
-  id: string; indicacao_id: string; padrinho_id: string; motorista_id: string;
-  base_centavos: number; taxa_percentual: number; valor_centavos: number;
-  status: "PENDENTE" | "APROVADA" | "PAGA" | "CANCELADA";
-  createdAt: string; paidAt?: string;
-}
+```text
+/cadastro-passageiro?origem=qr&motorista=<motoristaSlug>&padrinho=<padrinhoSlug>
 ```
 
-### 5.6 Métricas
+O servidor resolve slugs, valida o vínculo atual e emite novo token; nunca confiar em IDs/slugs enviados para atribuir comissão sem conferência.
 
-| Método e rota | Métricas |
-|---|---|
-| `GET /metricas` | agregados por padrinho, motorista, origem e período |
-| `GET /metricas/motoristas/:id` | capturas, conversões, taxa, comissão e QR scans |
-| `GET /metricas/prestadores/:id` | serviços, indicações, conversões, comissão e ranking de motoristas |
+### QR 2 — vitrine de serviços do padrinho
 
-Resposta mínima:
+```text
+https://motorworking.app/?vitrine=true&padrinho=<padrinhoSlug>&motorista=<motoristaSlug>
+```
+
+Preferido para links novos:
+
+```text
+https://motorworking.app/vitrine/<padrinhoSlug>?ref=<referralToken>&origem=qr
+```
+
+QR 2 é público e somente de leitura; o token opcional atribui a visualização/conversão ao motorista. A vitrine lista `GET /api/servicos?padrinhoId=...` e não expõe dados administrativos.
+
+### Regras de segurança do QR
+
+1. Use HTTPS e URL encode (`encodeURIComponent`) em todos os parâmetros.
+2. Tokens não são IDs sequenciais, não contêm PII e têm expiração/rotação revogável.
+3. O backend deriva `padrinhoId` do vínculo do motorista; se houver divergência, retornar `422 BUSINESS_RULE_VIOLATION`.
+4. QR inválido/expirado mostra uma página humana e retorna `400 INVALID_REFERRAL_TOKEN`; não vazar se o UUID existia.
+5. Eventos de leitura podem ser registrados, mas conversão só ocorre quando o passageiro envia cadastro com consentimento.
+
+## 7. Esquema relacional Supabase/Postgres
+
+Supabase Auth fornece `auth.users.id`. As tabelas de domínio usam UUID e RLS; `created_at`/`updated_at` são `timestamptz`.
+
+```sql
+create type user_status as enum ('ACTIVE', 'INACTIVE');
+create type passenger_origin as enum ('QR', 'INDICADOR', 'MARKETING');
+create type referral_status as enum ('CAPTURED', 'CONTACTED', 'CONVERTED', 'REWARDED', 'CANCELLED');
+create type service_category as enum ('TRANSPORTE', 'ENTREGAS', 'SERVICOS_HOME', 'SAUDE_BEMESTAR', 'EDUCACAO_AULAS', 'TECNOLOGIA', 'COMERCIO', 'EVENTOS', 'BELEZA', 'ADMINISTRATIVO', 'PET_SHOP', 'OUTROS');
+create type reward_type as enum ('PROVIDER_COMMISSION', 'DRIVER_RECOGNITION', 'PASSENGER_BONUS');
+create type reward_status as enum ('PENDING', 'APPROVED', 'PAID', 'CANCELLED');
+
+create table padrinhos (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$'),
+  name text not null check (char_length(trim(name)) between 2 and 120),
+  description text, whatsapp text not null, email text, website text, logo_url text,
+  status user_status not null default 'ACTIVE',
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz,
+  created_by uuid references auth.users(id), updated_by uuid references auth.users(id)
+);
+
+create table motoristas (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique, padrinho_id uuid not null references padrinhos(id),
+  name text not null, vehicle_description text not null, vehicle_photo_url text,
+  whatsapp text not null, email text, website text, category service_category not null,
+  status user_status not null default 'ACTIVE',
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz,
+  created_by uuid references auth.users(id), updated_by uuid references auth.users(id)
+);
+
+create table servicos (
+  id uuid primary key default gen_random_uuid(), padrinho_id uuid not null references padrinhos(id),
+  name text not null, description text, category service_category not null, price_amount_cents integer,
+  price_currency char(3) not null default 'BRL', whatsapp text, image_url text,
+  sort_order integer not null default 0, status user_status not null default 'ACTIVE',
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz,
+  check (price_amount_cents is null or price_amount_cents >= 0), check (price_currency = 'BRL')
+);
+
+create table qr_links (
+  id uuid primary key default gen_random_uuid(), motorista_id uuid not null references motoristas(id), padrinho_id uuid not null references padrinhos(id),
+  kind text not null check (kind in ('PASSENGER', 'SHOWCASE')), token_hash text not null unique,
+  token_version smallint not null default 1, expires_at timestamptz, revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table indicacoes (
+  id uuid primary key default gen_random_uuid(), token_hash text unique, origin passenger_origin not null,
+  padrinho_id uuid not null references padrinhos(id), motorista_id uuid references motoristas(id),
+  passageiro_id uuid, service_id uuid references servicos(id),
+  status referral_status not null default 'CAPTURED', captured_at timestamptz not null default now(),
+  converted_at timestamptz, metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz
+);
+
+create table passageiros (
+  id uuid primary key default gen_random_uuid(), name text not null, whatsapp text not null, email text,
+  origin passenger_origin not null, padrinho_id uuid references padrinhos(id), motorista_id uuid references motoristas(id),
+  referral_id uuid references indicacoes(id), service_id uuid references servicos(id), consent_at timestamptz not null,
+  status user_status not null default 'ACTIVE', created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz
+);
+
+create table recompensas (
+  id uuid primary key default gen_random_uuid(), indicacao_id uuid not null references indicacoes(id),
+  beneficiary_type text not null check (beneficiary_type in ('PADRINHO','MOTORISTA','PASSAGEIRO')),
+  beneficiary_id uuid not null, type reward_type not null, amount_cents integer, currency char(3) default 'BRL',
+  status reward_status not null default 'PENDING', paid_at timestamptz,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz
+);
+```
+
+> Em PostgreSQL, a referência circular entre `passageiros` e `indicacoes` deve ser criada em duas etapas: criar `passageiros` sem `referral_id`, criar `indicacoes`, e então `alter table passageiros add constraint ... foreign key (referral_id) references indicacoes(id)`.
+
+Índices obrigatórios:
+
+```sql
+create index motoristas_padrinho_active_idx on motoristas (padrinho_id, status) where deleted_at is null;
+create index servicos_padrinho_active_order_idx on servicos (padrinho_id, status, sort_order) where deleted_at is null;
+create index passageiros_motorista_created_idx on passageiros (motorista_id, created_at desc) where deleted_at is null;
+create index passageiros_padrinho_created_idx on passageiros (padrinho_id, created_at desc) where deleted_at is null;
+create index indicacoes_status_created_idx on indicacoes (status, created_at desc) where deleted_at is null;
+create index indicacoes_motorista_idx on indicacoes (motorista_id, created_at desc) where deleted_at is null;
+create index qr_links_motorista_kind_idx on qr_links (motorista_id, kind) where revoked_at is null;
+create unique index passageiros_whatsapp_padrinho_unique on passageiros (whatsapp, padrinho_id) where deleted_at is null;
+```
+
+RLS: leitura pública somente de padrinhos/motoristas/serviços `ACTIVE` e não deletados; escrita administrativa somente por role autenticada autorizada; `POST /passageiros` público não deve ser implementado como `insert` direto do cliente Supabase, e sim por Edge Function/servidor que valida token e aplica rate limit.
+
+## 8. Exemplos dos fluxos principais
+
+### 8.1 Criar padrinho
+
+```bash
+curl -X POST https://api.motorworking.app/api/padrinhos \
+  -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' \
+  -d '{"name":"Casa Verde Saúde","description":"Atendimento local","whatsapp":"5511999998888","email":"contato@casaverde.example"}'
+```
 
 ```json
 {
-  "periodo": { "de": "2026-12-01", "ate": "2026-12-31" },
-  "capturas": 42, "conversoes": 7, "taxa_conversao": 0.1667,
-  "comissao_centavos": 35000,
-  "por_origem": { "QR_MOTORISTA": 30, "MOTORISTA_INDICOU": 8, "MARKETING": 3, "PADRINHO_INDICOU": 1 }
+  "id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","slug":"casa-verde-saude","name":"Casa Verde Saúde",
+  "description":"Atendimento local","whatsapp":"5511999998888","email":"contato@casaverde.example",
+  "website":null,"logoUrl":null,"status":"ACTIVE","createdAt":"2026-12-02T22:00:00Z","updatedAt":"2026-12-02T22:00:00Z","deletedAt":null,"createdBy":null,"updatedBy":null
 }
 ```
 
-## 6. QR codes e atribuição
+### 8.2 Cadastrar motorista e gerar dois QR links
 
-### QR1 — cadastro
-
-```text
-https://app.motorworking.com.br/register?t=<token>&o=QR_MOTORISTA
+```bash
+curl -X POST https://api.motorworking.app/api/motoristas \
+  -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' \
+  -d '{"name":"João da Silva","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","vehicleDescription":"Onix branco · ABC-1234","whatsapp":"5511991112233","category":"TRANSPORTE"}'
 ```
 
-O token é opaco, aleatório/assinado, não contém PII e aponta para um vínculo motorista/padrinho. O backend valida assinatura, expiração, revogação e status ativo antes de criar passageiro.
+Resposta `201` inclui `qrLinks`:
 
-### QR2 — vitrine
-
-```text
-https://app.motorworking.com.br/services?p=<padrinho_id>&m=<motorista_id>&o=QR_MOTORISTA
+```json
+{
+  "id":"0a0f8d4e-8f1b-4fa9-a1a4-4ad3bd0fdd02","slug":"joao-da-silva","name":"João da Silva",
+  "padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","vehicleDescription":"Onix branco · ABC-1234",
+  "vehiclePhotoUrl":null,"whatsapp":"5511991112233","email":null,"website":null,"category":"TRANSPORTE","status":"ACTIVE",
+  "qrLinks":{"passenger":"https://motorworking.app/cadastro-passageiro?t=eyJ...&origem=qr","showcase":"https://motorworking.app/vitrine/casa-verde-saude?ref=eyJ...&origem=qr"},
+  "createdAt":"2026-12-02T22:01:00Z","updatedAt":"2026-12-02T22:01:00Z","deletedAt":null,"createdBy":null,"updatedBy":null
+}
 ```
 
-QR2 é leitura pública. A conversão só recebe atribuição quando o token/IDs são conferidos contra o vínculo vigente; não confiar em query string isolada.
+### 8.3 Cadastro do passageiro via QR 1
 
-Regras: usar HTTPS e URL encoding; não usar UUID sequencial como segredo; token expirado retorna `400 INVALID_QR_TOKEN`; rotação não reescreve indicações históricas; leitura de QR pode ser métrica, mas não é conversão.
+```bash
+curl -X POST https://api.motorworking.app/api/passageiros \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: 5f6c3c44-8d26-4a4d-bb2e-3f8b0dbb8c17' \
+  -d '{"name":"Maria Oliveira","whatsapp":"5511987654321","email":"maria@example.com","origin":"QR","referralToken":"eyJ...","consent":{"marketing":false,"at":"2026-12-02T22:03:00Z"}}'
+```
 
-## 7. Conversões e comissões
+Resposta `201` retorna passageiro já vinculado e cria a indicação `CAPTURED`:
 
-1. Ao criar passageiro, o backend cria a indicação com `convertida=false`.
-2. A indicação é atribuída ao padrinho e ao motorista derivados do vínculo/token, nunca ao valor sugerido pelo navegador.
-3. Uma conversão exige confirmação administrativa (`POST /indicacoes/:id/conversao`) e `valor_venda_centavos >= 0`.
-4. Comissão do padrinho é calculada como `round(valor_venda_centavos * taxa_comissao_percentual / 100)`. O arredondamento é para o centavo mais próximo, definido uma vez no backend.
-5. A taxa usada é a taxa vigente no momento da conversão e deve ser armazenada na comissão; alteração posterior do prestador não recalcula o passado.
-6. A atribuição padrão da comissão é ao padrinho (`padrinho_id`). **Suposição:** eventual reconhecimento ao motorista é uma regra comercial futura e não reduz a comissão do padrinho sem configuração explícita.
-7. Conversão e criação da comissão são uma transação idempotente. Cancelamento estorna ou marca `CANCELADA`; nunca apaga o histórico.
-8. Um passageiro não deve gerar duas comissões para a mesma indicação/serviço; duplicidade retorna o registro existente com a mesma `Idempotency-Key`.
+```json
+{
+  "id":"d36b7a3a-f311-4fb5-95a3-5f5a2e0a3f4e","name":"Maria Oliveira","whatsapp":"5511987654321","email":"maria@example.com",
+  "origin":"QR","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","motoristaId":"0a0f8d4e-8f1b-4fa9-a1a4-4ad3bd0fdd02","referralId":"a6e2f6de-0db3-4a1e-ae5d-8750f3ee98ca","serviceId":null,"consentAt":"2026-12-02T22:03:00Z","status":"ACTIVE","createdAt":"2026-12-02T22:03:00Z","updatedAt":"2026-12-02T22:03:00Z","deletedAt":null
+}
+```
 
-## 8. Validação, erros e idempotência
+### 8.4 Listar vitrine do padrinho
 
-Validação ocorre na borda (handler/schema) e no banco. Campos desconhecidos são rejeitados. Regras mínimas:
+```bash
+curl 'https://api.motorworking.app/api/servicos?padrinhoId=9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f&page=1&pageSize=20&sortBy=sortOrder&sortOrder=ASC'
+```
 
-- UUID v4: formato hexadecimal padrão.
-- ISO 8601: timestamp com timezone.
-- WhatsApp: E.164, por exemplo `+5511999999999`, regex aproximada `^\+[1-9]\d{7,14}$`.
-- Email válido; `nome` é trimado e respeita limites do contrato.
-- `taxa_comissao_percentual` entre 0 e 100.
-- `padrinho_id` deve existir e estar ativo; motorista deve estar `ATIVO` para nova atribuição.
-- `estado` deve ser UF válida e combinar com `cidade`.
-- `preco_minimo >= 0` e `preco_maximo >= preco_minimo`.
+```json
+{"data":[{"id":"a1111111-1111-4111-8111-111111111111","padrinhoId":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","name":"Studio Pixel","description":"Criação de sites e identidade visual","category":"TECNOLOGIA","price":null,"whatsapp":null,"imageUrl":null,"sortOrder":0,"status":"ACTIVE","createdAt":"2026-12-02T22:04:00Z","updatedAt":"2026-12-02T22:04:00Z","deletedAt":null}],"meta":{"page":1,"pageSize":20,"total":1,"totalPages":1,"hasNext":false}}
+```
 
-Formato único:
+### 8.5 Marcar conversão e recompensas
+
+```bash
+curl -X PATCH https://api.motorworking.app/api/indicacoes/a6e2f6de-0db3-4a1e-ae5d-8750f3ee98ca/status \
+  -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' \
+  -d '{"status":"CONVERTED","note":"Primeiro atendimento confirmado"}'
+```
+
+O backend responde `200` com `status: "CONVERTED"` e cria, na mesma transação, recompensas pendentes para padrinho (comissão), motorista (reconhecimento) e passageiro (bônus de entrada), conforme a configuração comercial vigente. Não aceitar `amountCents` de recompensa vindo do cliente.
+
+### 8.6 Erro de validação
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+```
 
 ```json
 {
   "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Revise os campos enviados.",
-    "details": [{ "field": "padrinho_id", "issue": "UUID não existe" }],
-    "requestId": "b6f5d7e4-49a5-4c8e-90bb-c3f5fb8d5a10"
+    "code":"VALIDATION_ERROR",
+    "message":"Revise os campos enviados.",
+    "details":{"issues":[{"path":"padrinhoId","message":"Informe um UUID válido.","code":"invalid_uuid"}]},
+    "requestId":"b6f5d7e4-49a5-4c8e-90bb-c3f5fb8d5a10"
   }
 }
 ```
 
-| HTTP | Código | Significado |
-|---:|---|---|
-| 400 | `BAD_REQUEST`, `INVALID_JSON`, `INVALID_QR_TOKEN` | requisição malformada/token inválido |
-| 401 | `UNAUTHORIZED`, `TOKEN_EXPIRED` | autenticação ausente/inválida |
-| 403 | `FORBIDDEN` | sem autorização para o recurso |
-| 404 | `NOT_FOUND` | recurso inexistente/inativo |
-| 409 | `DUPLICATE_RESOURCE`, `IDEMPOTENCY_CONFLICT` | unicidade ou chave reutilizada com payload diferente |
-| 422 | `VALIDATION_ERROR`, `BUSINESS_RULE_VIOLATION` | campos válidos sintaticamente, regra de negócio inválida |
-| 429 | `RATE_LIMITED` | limite excedido; inclui `Retry-After` |
-| 500 | `INTERNAL_ERROR` | falha inesperada, sem stack/SQL na resposta |
-| 503 | `SERVICE_UNAVAILABLE` | serviço/DB indisponível |
+## 9. Idempotência, observabilidade e evolução
 
-`POST /passageiros`, `POST /indicacoes`, rotação de QR e conversão aceitam `Idempotency-Key` (1–128 caracteres, retenção mínima de 24h). Mesma chave e mesmo payload devolvem a resposta original; mesma chave com payload diferente retorna `409`.
-
-## 9. Paginação, filtros e métricas
-
-Todas as coleções aceitam `page`, `pageSize`, `sortBy` allowlisted e `sortOrder=ASC|DESC`. Datas usam `dataDesde`/`dataAte` inclusivas e ISO 8601. Filtros de enum rejeitam valores desconhecidos com `400 INVALID_QUERY`. Nunca retornar PII além do necessário ao papel autenticado.
-
-Métricas operacionais recomendadas: latência p95/p99, erros por código/status, cadastros por origem, QR scans, conversão por motorista/padrinho, comissão pendente/paga e uso por serviço. Logs carregam `requestId`, rota, status e duração; telefone, email, CPF e tokens são redigidos.
-
-## 10. Implementação atual e lacunas
-
-O README do repositório informa que o MVP atual não possui backend: perfis e cadastros ficam no `localStorage`, há seis perfis mock e QR via frontend. Portanto, nenhum endpoint acima deve ser tratado como já disponível em produção. A base URL, autenticação JWT/OTP, banco, catálogo cidade/UF, cálculo de pagamento, retenção de idempotência e métricas são decisões de backend ainda pendentes (**Suposições** deste contrato).
-
-O frontend legado usa nomes como `name`, `vehicle`, `photo`, `service`, `category`, `referente` e `servico`. Um adaptador de leitura pode manter essa compatibilidade; ele não altera o contrato oficial deste arquivo nem os enums obrigatórios.
-
-## 11. Fluxos executáveis
-
-### 11.1 Criar prestador
-
-```bash
-curl -X POST 'https://api.motorworking.com.br/v1/prestadores' \
-  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
-  -d '{
-    "nome":"Casa Verde Saúde",
-    "contato_email":"contato@casaverde.example",
-    "contato_whatsapp":"+5511999998888",
-    "categoria":"SAUDE",
-    "plano":"FREE",
-    "taxa_comissao_percentual":10,
-    "descricao":"Atendimento local"
-  }'
-```
-
-Resposta `201` (campos gerados abreviados apenas no exemplo):
-
-```json
-{"id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f","nome":"Casa Verde Saúde","categoria":"SAUDE","plano":"FREE","taxa_comissao_percentual":10,"ativo":true,"createdAt":"2026-12-02T22:00:00Z","updatedAt":"2026-12-02T22:00:00Z"}
-```
-
-### 11.2 Criar motorista com padrinho obrigatório
-
-```bash
-curl -X POST 'https://api.motorworking.com.br/v1/motoristas' \
-  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
-  -d '{
-    "nome":"João da Silva",
-    "contato_whatsapp":"+5511991112233",
-    "veiculo_marca":"Toyota",
-    "veiculo_modelo":"Corolla",
-    "cidade":"São Paulo",
-    "estado":"SP",
-    "padrinho_id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f"
-  }'
-```
-
-Resposta `201` inclui `status:"ATIVO"`, `qr1_url` e `qr2_url`.
-
-### 11.3 Capturar passageiro pelo QR1
-
-```bash
-curl -X POST 'https://api.motorworking.com.br/v1/passageiros' \
-  -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: 5f6c3c44-8d26-4a4d-bb2e-3f8b0dbb8c17' \
-  -d '{
-    "nome":"Maria Oliveira",
-    "whatsapp":"+5511987654321",
-    "origem":"QR_MOTORISTA",
-    "motorista_id":"0a0f8d4e-8f1b-4fa9-a1a4-4ad3bd0fdd02",
-    "padrinho_id":"9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f"
-  }'
-```
-
-Resposta `201` contém `convertido:false`, timestamps e cria a indicação correspondente.
-
-### 11.4 Listar vitrine
-
-```bash
-curl 'https://api.motorworking.com.br/v1/servicos?padrinho_id=9b8d4e2a-5b57-4d1c-9c61-1f14cbcc2f0f&disponivel=true&page=1&pageSize=20'
-```
-
-### 11.5 Confirmar conversão
-
-```bash
-curl -X POST 'https://api.motorworking.com.br/v1/indicacoes/a6e2f6de-0db3-4a1e-ae5d-8750f3ee98ca/conversao' \
-  -H 'Authorization: Bearer demo.jwt.token' -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: 2d32e8f1-9a9d-43f8-a2c2-5ac3a33ab111' \
-  -d '{"valor_venda_centavos":35000,"nota":"Primeiro atendimento confirmado"}'
-```
-
-Com taxa de 10%, o backend persiste `comissao_valor:3500`, marca a indicação como convertida e não cria uma segunda comissão em repetição idempotente.
+- `POST /passageiros`, `POST /indicacoes` e transições de status aceitam `Idempotency-Key` (UUID, 1–128 chars), armazenada por 24 h; mesma chave + payload diferente retorna `409 INVALID_STATE`.
+- Migrações são versionadas e backward-compatible. Adicionar campos como opcionais antes de torná-los obrigatórios; nunca renomear um campo em silêncio.
+- Rotas quebradoras recebem `/api/v2`; a versão atual é `/api/v1` implícita no prefixo `/api`.
+- Logs estruturados contêm `requestId`, rota, status, duração e código de erro; redigir PII. Métricas mínimas: latência p95, erros por código, cadastros por `origin`, conversão por motorista/padrinho e recompensas pendentes.
+- `GET /api/health` retorna `200 {"status":"ok","version":"1.0"}` sem dados de negócio; falha de banco retorna `503` no health check profundo interno.
