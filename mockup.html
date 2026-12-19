@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MotorWorking — Mockup MVP</title>
+<style>
+:root{--ink:#1a2921;--green:#29573f;--lime:#c7e866;--cream:#f7f6e9;--muted:#707d70;--line:#dfe2d2;--white:#fffef9}
+*{box-sizing:border-box}body{margin:0;background:#e9ecdf;color:var(--ink);font:15px/1.45 "DM Sans",Inter,system-ui,sans-serif}
+header{max-width:1120px;margin:28px auto 18px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:24px;font-weight:850;color:var(--green);letter-spacing:-1px}.tag{font-size:11px;font-weight:800;letter-spacing:.08em;background:var(--lime);padding:8px 12px;border-radius:20px}
+main{max-width:1120px;margin:auto;padding:0 20px 50px}.intro{margin:20px 0 24px}.intro h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 8px;letter-spacing:-1.3px}.intro p{margin:0;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.tabs button{border:1px solid var(--line);background:var(--white);color:var(--green);padding:11px 16px;border-radius:24px;font-weight:750;cursor:pointer}.tabs button[aria-selected=true]{background:var(--green);color:white;border-color:var(--green)}
+.screen{display:none}.screen.active{display:block}.phone{width:min(100%,390px);min-height:820px;margin:auto;background:var(--cream);border:1px solid var(--line);border-radius:30px;padding:24px;box-shadow:0 16px 50px #1a29211a;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.wordmark{font-size:21px;font-weight:850;color:var(--green);letter-spacing:-.8px}.chip{background:var(--lime);padding:7px 10px;border-radius:20px;font-size:10px;font-weight:850;white-space:nowrap}
+h2{font-size:28px;line-height:1.12;letter-spacing:-.8px;margin:32px 0 8px}h3{font-size:18px;margin:25px 0 12px}.sub{color:var(--muted);margin:0 0 20px;font-size:13px}
+.trust,.earnings,.sponsor{background:var(--green);color:white;border-radius:18px;padding:17px;margin:20px 0}.trust{display:flex;align-items:center;gap:13px}.avatar{width:48px;height:48px;display:grid;place-items:center;background:var(--lime);color:var(--green);border-radius:15px;font-weight:900;flex:none}.trust small,.provider small,.stat small,.sponsor small{display:block;color:#d8e3d3;font-size:11px;margin-top:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.category{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:13px;font-weight:750}.category b{display:block;font-size:22px;margin-bottom:8px}
+.provider{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:12px;display:flex;align-items:center;gap:12px;margin:9px 0}.provider .avatar{width:44px;height:44px;background:#edf1df}.provider strong{font-size:14px}.provider small{color:var(--muted)}
+.cta{display:block;width:100%;border:0;background:var(--green);color:white;font-weight:800;padding:15px;border-radius:14px;margin-top:17px;text-align:center;font-size:14px}.earnings .amount{font-size:34px;font-weight:850;margin:7px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 7px;text-align:center}.stat b{display:block;font-size:23px;color:var(--green)}.stat small{color:var(--muted);font-size:10px}
+.qrrow{display:flex;gap:15px;align-items:center;background:var(--white);border:1px solid var(--line);padding:14px;border-radius:17px}.qr{width:104px;height:104px;border:8px solid white;outline:1px solid var(--line);background:repeating-conic-gradient(#1a2921 0 25%,white 0 50%) 0/14px 14px;flex:none}
+.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:.06em;margin-bottom:6px}.field input{width:100%;border:1px solid var(--line);background:var(--white);border-radius:12px;padding:14px;font:inherit;color:var(--ink)}
+.sponsor{display:flex;align-items:center;gap:12px}.sponsor .avatar{width:38px;height:38px;border-radius:50%}.sponsor small{font-size:10px}
+.note{text-align:center;color:var(--muted);font-size:11px;margin:18px 0 0}
+@media(min-width:850px){.screen.active{display:flex;justify-content:center}.phone{margin:0}.intro{text-align:center}.tabs{justify-content:center}}
+</style>
+</head>
+<body>
+<header><div class="brand">motorworking</div><div class="tag">CONCEITO • MVP</div></header>
+<main><section class="intro"><h1>Uma rede local que começa pela confiança.</h1><p>Mockup navegável para explorar as três experiências do MotorWorking.</p></section>
+<nav class="tabs" aria-label="Telas do protótipo"><button data-tab="passenger" aria-selected="true">Passageiro</button><button data-tab="driver" aria-selected="false">Motorista</button><button data-tab="provider" aria-selected="false">Prestador</button></nav>
+<section id="passenger" class="screen active"><div class="phone">
+<div class="top"><div class="wordmark">motorworking</div><span class="chip">VITRINE DO CARLOS</span></div>
+<h2>Serviços de confiança,<br>perto de você.</h2><p class="sub">Indicações de quem já conhece a cidade.</p>
+<div class="trust"><div class="avatar">CM</div><div><strong>Carlos Mendes</strong><small>Seu motorista parceiro • 4,9 ★</small></div></div>
+<h3>O que você precisa hoje?</h3><div class="grid"><div class="category"><b>🛠</b>Reparos</div><div class="category"><b>💻</b>Tecnologia</div><div class="category"><b>🥑</b>Alimentos</div><div class="category"><b>✂️</b>Beleza</div></div>
+<h3>Apadrinhados do Carlos</h3>
+<div class="provider"><div class="avatar">🔧</div><div><strong>Oficina do Rafa</strong><small>Mecânica • 1,2 km • ⭐ 4,9</small></div><span class="chip">CONFIÁVEL</span></div>
+<div class="provider"><div class="avatar">💻</div><div><strong>Byte & Cia</strong><small>Assistência tech • 2,4 km</small></div></div>
+<button class="cta">Chamar no WhatsApp</button><p class="note">Uma boa indicação vale muito.</p>
+</div></section>
+<section id="driver" class="screen"><div class="phone">
+<div class="top"><div class="wordmark">motorworking</div><span class="chip">PARCEIRO</span></div>
+<h2>Bom dia, Carlos 👋</h2><p class="sub">Sua rede de confiança está crescendo.</p>
+<div class="earnings"><small>COMISSÕES ACUMULADAS</small><div class="amount">R$ 428,00</div><span class="chip">+ R$ 32 esta semana</span></div>
+<h3>Seu impacto</h3><div class="stats"><div class="stat"><b>12</b><small>Apadrinhados</small></div><div class="stat"><b>23</b><small>Leads gerados</small></div><div class="stat"><b>8%</b><small>Sua comissão</small></div></div>
+<h3>Seu QR Code exclusivo</h3><div class="qrrow"><div class="qr" role="img" aria-label="Ilustração de QR code demonstrativo"></div><div><strong>Cole no carro e receba indicações.</strong><p class="sub">motorworking.app/c/carlos</p><span class="chip">QR ATIVO</span></div></div>
+<h3>Seus apadrinhados</h3><div class="provider"><div class="avatar">🔧</div><div><strong>Oficina do Rafa</strong><small>5 leads • ativo</small></div></div><p class="note">Faltam 3 indicações para o nível Elite.</p>
+</div></section>
+<section id="provider" class="screen"><div class="phone">
+<div class="top"><div class="wordmark">motorworking</div><span class="chip">CADASTRO</span></div>
+<h2>Sua vitrine começa aqui.</h2><p class="sub">Cadastre seu negócio e receba clientes por indicação.</p><h3>Dados do prestador</h3>
+<div class="field"><label>NOME DO NEGÓCIO</label><input value="Oficina do Rafa" readonly></div>
+<div class="field"><label>CATEGORIA</label><input value="Reparos e manutenção" readonly></div>
+<div class="field"><label>WHATSAPP</label><input value="(11) 99999-0000" readonly></div>
+<div class="field"><label>CIDADE / BAIRRO</label><input value="Cotia • Centro" readonly></div>
+<div class="sponsor"><div class="avatar">CM</div><div><small>QUEM ME APADRINHA</small><strong>Carlos Mendes</strong><small>Motorista parceiro • 8% por venda</small></div></div>
+<h3>Ainda não tem padrinho?</h3><p class="sub">Convide um motorista de confiança para apresentar sua vitrine.</p><div class="qrrow"><div class="qr"></div><div><strong>Convide pelo seu QR</strong><p class="sub">Conecte seu negócio a novos clientes.</p></div></div>
+<button class="cta">Salvar cadastro</button><p class="note">Prévia demonstrativa • dados fictícios</p>
+</div></section>
+</main>
+<script>
+const tabs=[...document.querySelectorAll('[data-tab]')],screens=[...document.querySelectorAll('.screen')];
+tabs.forEach(button=>button.addEventListener('click',()=>{tabs.forEach(t=>t.setAttribute('aria-selected',String(t===button)));screens.forEach(s=>s.classList.toggle('active',s.id===button.dataset.tab));}));
+</script></body></html>
